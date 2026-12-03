@@ -17,124 +17,118 @@ Abstract:
 
 #include "precomp.h"
 
-#define __FILENUMBER    'DNSS'
+#define __FILENUMBER 'DNSS'
 
-#define DNS_ETH_ADDR_LEN            6
-#define DNS_ETH_TYPE_IPV4           0x0800
-#define DNS_ETH_TYPE_IPV6           0x86DD
-#define DNS_ETH_TYPE_VLAN           0x8100
-#define DNS_ETH_TYPE_QINQ           0x88A8
+#define DNS_ETH_ADDR_LEN 6
+#define DNS_ETH_TYPE_IPV4 0x0800
+#define DNS_ETH_TYPE_IPV6 0x86DD
+#define DNS_ETH_TYPE_VLAN 0x8100
+#define DNS_ETH_TYPE_QINQ 0x88A8
 
-#define DNS_PROTO_UDP               17
-#define DNS_PORT_53                 53
+#define DNS_PROTO_UDP 17
+#define DNS_PORT_53 53
 
-#define DNS_TYPE_A                  1
-#define DNS_TYPE_AAAA               28
-#define DNS_CLASS_IN                1
+#define DNS_TYPE_A 1
+#define DNS_TYPE_AAAA 28
+#define DNS_CLASS_IN 1
 
-#define DNS_HEADER_LEN              12
-#define DNS_MAX_VLAN_DEPTH          2
-#define DNS_PEEK_LEN                96
-#define DNS_MAX_QUERY_FRAME_LEN     1024
-#define DNS_MAX_WIRE_DOMAIN_LEN     253
+#define DNS_HEADER_LEN 12
+#define DNS_MAX_VLAN_DEPTH 2
+#define DNS_PEEK_LEN 96
+#define DNS_MAX_QUERY_FRAME_LEN 1024
+#define DNS_MAX_WIRE_DOMAIN_LEN 253
 
 #include <pshpack1.h>
 
 typedef struct _DNS_ETH_HDR
 {
-    UCHAR       DstMac[DNS_ETH_ADDR_LEN];
-    UCHAR       SrcMac[DNS_ETH_ADDR_LEN];
-    USHORT      EtherType;
+    UCHAR DstMac[DNS_ETH_ADDR_LEN];
+    UCHAR SrcMac[DNS_ETH_ADDR_LEN];
+    USHORT EtherType;
 } DNS_ETH_HDR, *PDNS_ETH_HDR;
 
 typedef struct _DNS_VLAN_HDR
 {
-    USHORT      Tci;
-    USHORT      EtherType;
+    USHORT Tci;
+    USHORT EtherType;
 } DNS_VLAN_HDR, *PDNS_VLAN_HDR;
 
 typedef struct _DNS_IPV4_HDR
 {
-    UCHAR       VerIhl;
-    UCHAR       Tos;
-    USHORT      TotalLength;
-    USHORT      Identification;
-    USHORT      FlagsFragOffset;
-    UCHAR       Ttl;
-    UCHAR       Protocol;
-    USHORT      HeaderChecksum;
-    UCHAR       SrcAddr[4];
-    UCHAR       DstAddr[4];
+    UCHAR VerIhl;
+    UCHAR Tos;
+    USHORT TotalLength;
+    USHORT Identification;
+    USHORT FlagsFragOffset;
+    UCHAR Ttl;
+    UCHAR Protocol;
+    USHORT HeaderChecksum;
+    UCHAR SrcAddr[4];
+    UCHAR DstAddr[4];
 } DNS_IPV4_HDR, *PDNS_IPV4_HDR;
 
 typedef struct _DNS_IPV6_HDR
 {
-    UCHAR       VerTcHi;
-    UCHAR       TcLoFlowHi;
-    USHORT      FlowLo;
-    USHORT      PayloadLength;
-    UCHAR       NextHeader;
-    UCHAR       HopLimit;
-    UCHAR       SrcAddr[16];
-    UCHAR       DstAddr[16];
+    UCHAR VerTcHi;
+    UCHAR TcLoFlowHi;
+    USHORT FlowLo;
+    USHORT PayloadLength;
+    UCHAR NextHeader;
+    UCHAR HopLimit;
+    UCHAR SrcAddr[16];
+    UCHAR DstAddr[16];
 } DNS_IPV6_HDR, *PDNS_IPV6_HDR;
 
 typedef struct _DNS_UDP_HDR
 {
-    USHORT      SrcPort;
-    USHORT      DstPort;
-    USHORT      Length;
-    USHORT      Checksum;
+    USHORT SrcPort;
+    USHORT DstPort;
+    USHORT Length;
+    USHORT Checksum;
 } DNS_UDP_HDR, *PDNS_UDP_HDR;
 
 typedef struct _DNS_WIRE_HDR
 {
-    USHORT      TransactionId;
-    USHORT      Flags;
-    USHORT      QuestionCount;
-    USHORT      AnswerCount;
-    USHORT      AuthorityCount;
-    USHORT      AdditionalCount;
+    USHORT TransactionId;
+    USHORT Flags;
+    USHORT QuestionCount;
+    USHORT AnswerCount;
+    USHORT AuthorityCount;
+    USHORT AdditionalCount;
 } DNS_WIRE_HDR, *PDNS_WIRE_HDR;
 
 #include <poppack.h>
 
 typedef struct _DNS_PARSED_FRAME
 {
-    UCHAR       AddressFamily;      // REDIRECT_AF_IPV4 or REDIRECT_AF_IPV6
-    ULONG       IpOffset;
-    ULONG       IpHeaderLen;
-    ULONG       UdpOffset;
-    ULONG       UdpLen;
-    USHORT      SrcPort;            // Network byte order
-    USHORT      DstPort;            // Network byte order
-    USHORT      Ipv4Id;             // Network byte order
-    UCHAR       SrcIp[16];
-    UCHAR       DstIp[16];
+    UCHAR AddressFamily;  // REDIRECT_AF_IPV4 or REDIRECT_AF_IPV6
+    ULONG IpOffset;
+    ULONG IpHeaderLen;
+    ULONG UdpOffset;
+    ULONG UdpLen;
+    USHORT SrcPort;  // Network byte order
+    USHORT DstPort;  // Network byte order
+    USHORT Ipv4Id;   // Network byte order
+    UCHAR SrcIp[16];
+    UCHAR DstIp[16];
 } DNS_PARSED_FRAME, *PDNS_PARSED_FRAME;
 
 //
 // Global rule table
 //
-static BOOLEAN          gDnsSpoofInitialized = FALSE;
-static NDIS_RW_LOCK     gDnsRuleLock;
-static DNS_SPOOF_RULE   gDnsRules[MAX_DNS_SPOOF_RULES];
-static ULONG            gDnsRuleCount = 0;
-static ULONG            gDnsNextRuleId = 1;
+static BOOLEAN gDnsSpoofInitialized = FALSE;
+static NDIS_RW_LOCK gDnsRuleLock;
+static DNS_SPOOF_RULE gDnsRules[MAX_DNS_SPOOF_RULES];
+static ULONG gDnsRuleCount = 0;
+static ULONG gDnsNextRuleId = 1;
 
 //
 // Checksum helpers (big-endian byte accumulation)
 //
-static
-ULONG
-DnsSumBytesBe(
-    IN const UCHAR *Buf,
-    IN ULONG        Len,
-    IN ULONG        InitialSum
-    )
+static ULONG DnsSumBytesBe(IN const UCHAR *Buf, IN ULONG Len, IN ULONG InitialSum)
 {
-    ULONG   Sum = InitialSum;
-    ULONG   i = 0;
+    ULONG Sum = InitialSum;
+    ULONG i = 0;
 
     while (i + 1 < Len)
     {
@@ -150,11 +144,7 @@ DnsSumBytesBe(
     return Sum;
 }
 
-static
-USHORT
-DnsFoldSum(
-    IN ULONG    Sum
-    )
+static USHORT DnsFoldSum(IN ULONG Sum)
 {
     while ((Sum >> 16) != 0)
     {
@@ -164,14 +154,10 @@ DnsFoldSum(
     return (USHORT)Sum;
 }
 
-static
-VOID
-DnsCalcIpv4HeaderChecksum(
-    IN OUT PDNS_IPV4_HDR    Ip4
-    )
+static VOID DnsCalcIpv4HeaderChecksum(IN OUT PDNS_IPV4_HDR Ip4)
 {
-    ULONG   Sum;
-    USHORT  Folded;
+    ULONG Sum;
+    USHORT Folded;
 
     Ip4->HeaderChecksum = 0;
     Sum = DnsSumBytesBe((const UCHAR *)Ip4, sizeof(DNS_IPV4_HDR), 0);
@@ -179,18 +165,11 @@ DnsCalcIpv4HeaderChecksum(
     Ip4->HeaderChecksum = RtlUshortByteSwap(Folded);
 }
 
-static
-USHORT
-DnsCalcUdpChecksum(
-    IN UCHAR        AddressFamily,
-    IN const UCHAR *SrcIp,
-    IN const UCHAR *DstIp,
-    IN const UCHAR *UdpSegment,
-    IN ULONG        UdpLen
-    )
+static USHORT DnsCalcUdpChecksum(IN UCHAR AddressFamily, IN const UCHAR *SrcIp, IN const UCHAR *DstIp,
+                                 IN const UCHAR *UdpSegment, IN ULONG UdpLen)
 {
-    ULONG   Sum = 0;
-    USHORT  Folded;
+    ULONG Sum = 0;
+    USHORT Folded;
 
     if (AddressFamily == REDIRECT_AF_IPV4)
     {
@@ -220,11 +199,7 @@ DnsCalcUdpChecksum(
 //
 // Domain normalization & matching helpers
 //
-static
-CHAR
-DnsToLowerAscii(
-    IN CHAR c
-    )
+static CHAR DnsToLowerAscii(IN CHAR c)
 {
     if (c >= 'A' && c <= 'Z')
     {
@@ -233,11 +208,7 @@ DnsToLowerAscii(
     return c;
 }
 
-static
-BOOLEAN
-DnsIsValidLabelChar(
-    IN CHAR c
-    )
+static BOOLEAN DnsIsValidLabelChar(IN CHAR c)
 {
     if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_')
     {
@@ -246,22 +217,16 @@ DnsIsValidLabelChar(
     return FALSE;
 }
 
-static
-BOOLEAN
-DnsNormalizeDomain(
-    IN  const CHAR *Input,
-    IN  USHORT      InputFlags,
-    OUT CHAR        OutDomain[DNS_SPOOF_MAX_DOMAIN_LEN],
-    OUT PUSHORT     OutFlags
-    )
+static BOOLEAN DnsNormalizeDomain(IN const CHAR *Input, IN USHORT InputFlags,
+                                  OUT CHAR OutDomain[DNS_SPOOF_MAX_DOMAIN_LEN], OUT PUSHORT OutFlags)
 {
-    ULONG   Len = 0;
-    ULONG   Start = 0;
-    ULONG   End = 0;
-    ULONG   OutPos = 0;
-    ULONG   LabelLen = 0;
+    ULONG Len = 0;
+    ULONG Start = 0;
+    ULONG End = 0;
+    ULONG OutPos = 0;
+    ULONG LabelLen = 0;
     BOOLEAN IsWildcard = FALSE;
-    ULONG   i;
+    ULONG i;
 
     NdisZeroMemory(OutDomain, DNS_SPOOF_MAX_DOMAIN_LEN);
 
@@ -356,12 +321,7 @@ DnsNormalizeDomain(
     return TRUE;
 }
 
-static
-ULONG
-DnsStrLenBounded(
-    IN const CHAR  *Str,
-    IN ULONG        MaxLen
-    )
+static ULONG DnsStrLenBounded(IN const CHAR *Str, IN ULONG MaxLen)
 {
     ULONG n = 0;
     while (n < MaxLen && Str[n] != '\0')
@@ -371,14 +331,7 @@ DnsStrLenBounded(
     return n;
 }
 
-static
-BOOLEAN
-DnsStrEqual(
-    IN const CHAR  *A,
-    IN ULONG        LenA,
-    IN const CHAR  *B,
-    IN ULONG        LenB
-    )
+static BOOLEAN DnsStrEqual(IN const CHAR *A, IN ULONG LenA, IN const CHAR *B, IN ULONG LenB)
 {
     if (LenA != LenB)
     {
@@ -391,26 +344,20 @@ DnsStrEqual(
     return (RtlCompareMemory(A, B, LenA) == LenA) ? TRUE : FALSE;
 }
 
-static
-BOOLEAN
-DnsMatchRule(
-    IN  const CHAR      *QueryDomain,
-    IN  ULONG            QueryLen,
-    OUT PDNS_SPOOF_RULE  OutRule
-    )
+static BOOLEAN DnsMatchRule(IN const CHAR *QueryDomain, IN ULONG QueryLen, OUT PDNS_SPOOF_RULE OutRule)
 {
-    LOCK_STATE  LockState;
-    ULONG       i;
-    BOOLEAN     FoundWildcard = FALSE;
-    ULONG       BestWildcardSuffixLen = 0;
-    ULONG       BestWildcardIdx = 0;
+    LOCK_STATE LockState;
+    ULONG i;
+    BOOLEAN FoundWildcard = FALSE;
+    ULONG BestWildcardSuffixLen = 0;
+    ULONG BestWildcardIdx = 0;
 
     NdisAcquireReadWriteLock(&gDnsRuleLock, FALSE, &LockState);
 
     for (i = 0; i < gDnsRuleCount; i++)
     {
         const DNS_SPOOF_RULE *Rule = &gDnsRules[i];
-        ULONG                 RuleLen = DnsStrLenBounded(Rule->Domain, DNS_SPOOF_MAX_DOMAIN_LEN);
+        ULONG RuleLen = DnsStrLenBounded(Rule->Domain, DNS_SPOOF_MAX_DOMAIN_LEN);
 
         if ((Rule->Flags & DNS_SPOOF_FLAG_WILDCARD) == 0)
         {
@@ -424,11 +371,10 @@ DnsMatchRule(
         else if (RuleLen > 2 && Rule->Domain[0] == '*' && Rule->Domain[1] == '.')
         {
             const CHAR *Suffix = Rule->Domain + 2;
-            ULONG       SuffixLen = RuleLen - 2;
+            ULONG SuffixLen = RuleLen - 2;
 
             // Wildcard "*.baidu.com" matches any subdomain ending with ".baidu.com"
-            if (QueryLen > SuffixLen &&
-                QueryDomain[QueryLen - SuffixLen - 1] == '.' &&
+            if (QueryLen > SuffixLen && QueryDomain[QueryLen - SuffixLen - 1] == '.' &&
                 DnsStrEqual(QueryDomain + (QueryLen - SuffixLen), SuffixLen, Suffix, SuffixLen))
             {
                 if (!FoundWildcard || SuffixLen > BestWildcardSuffixLen)
@@ -455,25 +401,19 @@ DnsMatchRule(
 //
 // Packet parsing helpers
 //
-static
-BOOLEAN
-DnsCopyNbToBuffer(
-    IN  PNET_BUFFER Nb,
-    OUT PUCHAR      DstBuf,
-    IN  ULONG       DataLen
-    )
+static BOOLEAN DnsCopyNbToBuffer(IN PNET_BUFFER Nb, OUT PUCHAR DstBuf, IN ULONG DataLen)
 {
-    PMDL    Mdl = NET_BUFFER_CURRENT_MDL(Nb);
-    ULONG   MdlOffset = NET_BUFFER_CURRENT_MDL_OFFSET(Nb);
-    ULONG   Remaining = DataLen;
-    ULONG   DstPos = 0;
+    PMDL Mdl = NET_BUFFER_CURRENT_MDL(Nb);
+    ULONG MdlOffset = NET_BUFFER_CURRENT_MDL_OFFSET(Nb);
+    ULONG Remaining = DataLen;
+    ULONG DstPos = 0;
 
     while (Remaining > 0 && Mdl != NULL)
     {
-        PUCHAR  SrcVa = (PUCHAR)MmGetSystemAddressForMdlSafe(Mdl, NormalPagePriority);
-        ULONG   MdlLen = MmGetMdlByteCount(Mdl);
-        ULONG   Avail;
-        ULONG   ToCopy;
+        PUCHAR SrcVa = (PUCHAR)MmGetSystemAddressForMdlSafe(Mdl, NormalPagePriority);
+        ULONG MdlLen = MmGetMdlByteCount(Mdl);
+        ULONG Avail;
+        ULONG ToCopy;
 
         if (SrcVa == NULL)
         {
@@ -498,19 +438,13 @@ DnsCopyNbToBuffer(
     return (Remaining == 0) ? TRUE : FALSE;
 }
 
-static
-BOOLEAN
-DnsParseUdp53Headers(
-    IN  const UCHAR        *Buf,
-    IN  ULONG               BufLen,
-    OUT PDNS_PARSED_FRAME   OutInfo
-    )
+static BOOLEAN DnsParseUdp53Headers(IN const UCHAR *Buf, IN ULONG BufLen, OUT PDNS_PARSED_FRAME OutInfo)
 {
-    ULONG           Offset = 0;
-    USHORT          EtherType;
-    ULONG           VlanDepth = 0;
-    PDNS_UDP_HDR    Udp;
-    USHORT          UdpLenHost;
+    ULONG Offset = 0;
+    USHORT EtherType;
+    ULONG VlanDepth = 0;
+    PDNS_UDP_HDR Udp;
+    USHORT UdpLenHost;
 
     NdisZeroMemory(OutInfo, sizeof(DNS_PARSED_FRAME));
 
@@ -522,8 +456,7 @@ DnsParseUdp53Headers(
     EtherType = RtlUshortByteSwap(((const DNS_ETH_HDR *)Buf)->EtherType);
     Offset = sizeof(DNS_ETH_HDR);
 
-    while ((EtherType == DNS_ETH_TYPE_VLAN || EtherType == DNS_ETH_TYPE_QINQ) &&
-           VlanDepth < DNS_MAX_VLAN_DEPTH)
+    while ((EtherType == DNS_ETH_TYPE_VLAN || EtherType == DNS_ETH_TYPE_QINQ) && VlanDepth < DNS_MAX_VLAN_DEPTH)
     {
         if (Offset + sizeof(DNS_VLAN_HDR) > BufLen)
         {
@@ -539,8 +472,8 @@ DnsParseUdp53Headers(
     if (EtherType == DNS_ETH_TYPE_IPV4)
     {
         const DNS_IPV4_HDR *Ip4;
-        ULONG               Ihl;
-        USHORT              FragFlags;
+        ULONG Ihl;
+        USHORT FragFlags;
 
         if (Offset + sizeof(DNS_IPV4_HDR) > BufLen)
         {
@@ -626,26 +559,19 @@ DnsParseUdp53Headers(
     return TRUE;
 }
 
-static
-BOOLEAN
-DnsParseStandardQuery(
-    IN  const UCHAR *DnsBuf,
-    IN  ULONG        DnsLen,
-    OUT CHAR         OutDomain[DNS_SPOOF_MAX_DOMAIN_LEN],
-    OUT PULONG       OutDomainLen,
-    OUT PUSHORT      OutQType,
-    OUT PULONG       OutQuestionSectionLen,
-    OUT PUSHORT      OutOrigFlagsHost
-    )
+static BOOLEAN DnsParseStandardQuery(IN const UCHAR *DnsBuf, IN ULONG DnsLen,
+                                     OUT CHAR OutDomain[DNS_SPOOF_MAX_DOMAIN_LEN], OUT PULONG OutDomainLen,
+                                     OUT PUSHORT OutQType, OUT PULONG OutQuestionSectionLen,
+                                     OUT PUSHORT OutOrigFlagsHost)
 {
     const DNS_WIRE_HDR *Hdr;
-    USHORT              Flags;
-    USHORT              QdCount;
-    USHORT              AnCount;
-    ULONG               Pos = DNS_HEADER_LEN;
-    ULONG               DomainPos = 0;
-    USHORT              QType;
-    USHORT              QClass;
+    USHORT Flags;
+    USHORT QdCount;
+    USHORT AnCount;
+    ULONG Pos = DNS_HEADER_LEN;
+    ULONG DomainPos = 0;
+    USHORT QType;
+    USHORT QClass;
 
     if (DnsLen < DNS_HEADER_LEN + 5)
     {
@@ -742,10 +668,7 @@ DnsParseStandardQuery(
 //
 // Lifecycle APIs
 //
-VOID
-DnsSpoofGlobalInit(
-    VOID
-    )
+VOID DnsSpoofGlobalInit(VOID)
 {
     if (!gDnsSpoofInitialized)
     {
@@ -757,10 +680,7 @@ DnsSpoofGlobalInit(
     }
 }
 
-VOID
-DnsSpoofGlobalCleanup(
-    VOID
-    )
+VOID DnsSpoofGlobalCleanup(VOID)
 {
     if (gDnsSpoofInitialized)
     {
@@ -773,15 +693,13 @@ DnsSpoofGlobalCleanup(
 // Control-plane APIs
 //
 NTSTATUS
-DnsSpoofAddRule(
-    IN OUT PDNS_SPOOF_RULE  Rule
-    )
+DnsSpoofAddRule(IN OUT PDNS_SPOOF_RULE Rule)
 {
-    LOCK_STATE      LockState;
-    DNS_SPOOF_RULE  Normalized;
-    USHORT          NormFlags = 0;
-    ULONG           i;
-    NTSTATUS        Status = STATUS_SUCCESS;
+    LOCK_STATE LockState;
+    DNS_SPOOF_RULE Normalized;
+    USHORT NormFlags = 0;
+    ULONG i;
+    NTSTATUS Status = STATUS_SUCCESS;
 
     if (Rule == NULL)
     {
@@ -855,13 +773,11 @@ DnsSpoofAddRule(
 }
 
 NTSTATUS
-DnsSpoofDeleteRule(
-    IN ULONG    RuleId
-    )
+DnsSpoofDeleteRule(IN ULONG RuleId)
 {
-    LOCK_STATE  LockState;
-    ULONG       i;
-    BOOLEAN     Found = FALSE;
+    LOCK_STATE LockState;
+    ULONG i;
+    BOOLEAN Found = FALSE;
 
     if (RuleId == 0)
     {
@@ -876,10 +792,7 @@ DnsSpoofDeleteRule(
         {
             if (i + 1 < gDnsRuleCount)
             {
-                NdisMoveMemory(
-                    &gDnsRules[i],
-                    &gDnsRules[i + 1],
-                    (gDnsRuleCount - i - 1) * sizeof(DNS_SPOOF_RULE));
+                NdisMoveMemory(&gDnsRules[i], &gDnsRules[i + 1], (gDnsRuleCount - i - 1) * sizeof(DNS_SPOOF_RULE));
             }
             gDnsRuleCount--;
             Found = TRUE;
@@ -891,12 +804,9 @@ DnsSpoofDeleteRule(
     return Found ? STATUS_SUCCESS : STATUS_NOT_FOUND;
 }
 
-VOID
-DnsSpoofClearRules(
-    VOID
-    )
+VOID DnsSpoofClearRules(VOID)
 {
-    LOCK_STATE  LockState;
+    LOCK_STATE LockState;
 
     NdisAcquireReadWriteLock(&gDnsRuleLock, TRUE, &LockState);
     gDnsRuleCount = 0;
@@ -904,15 +814,11 @@ DnsSpoofClearRules(
 }
 
 NTSTATUS
-DnsSpoofListRules(
-    OUT PDNS_SPOOF_RULE Buffer,
-    IN  ULONG           BufferLength,
-    OUT PULONG          BytesRequired
-    )
+DnsSpoofListRules(OUT PDNS_SPOOF_RULE Buffer, IN ULONG BufferLength, OUT PULONG BytesRequired)
 {
-    LOCK_STATE  LockState;
-    ULONG       Needed;
-    NTSTATUS    Status;
+    LOCK_STATE LockState;
+    ULONG Needed;
+    NTSTATUS Status;
 
     NdisAcquireReadWriteLock(&gDnsRuleLock, FALSE, &LockState);
 
@@ -941,34 +847,30 @@ DnsSpoofListRules(
 // Data-plane interception & forged response injection
 //
 BOOLEAN
-DnsSpoofProcessSendNbl(
-    IN PMS_FILTER       pFilter,
-    IN PNET_BUFFER_LIST OrigNbl,
-    IN BOOLEAN          DispatchLevel
-    )
+DnsSpoofProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BOOLEAN DispatchLevel)
 {
-    PNET_BUFFER         Nb;
-    ULONG               TotalLen;
-    UCHAR               PeekBuf[DNS_PEEK_LEN];
-    ULONG               PeekLen;
-    const UCHAR        *PeekPtr;
-    DNS_PARSED_FRAME    Frame;
-    PUCHAR              QueryBuf = NULL;
-    PUCHAR              RespBuf = NULL;
-    CHAR                QueryDomain[DNS_SPOOF_MAX_DOMAIN_LEN];
-    ULONG               QueryDomainLen = 0;
-    USHORT              QType = 0;
-    ULONG               QSectionLen = 0;
-    USHORT              OrigDnsFlags = 0;
-    DNS_SPOOF_RULE      Rule;
-    BOOLEAN             HasAnswer = FALSE;
-    USHORT              AnswerRdLen = 0;
-    ULONG               AnswerBytes = 0;
-    ULONG               RespIpHdrLen;
-    ULONG               RespDnsLen;
-    ULONG               RespUdpLen;
-    ULONG               RespTotalLen;
-    BOOLEAN             Injected = FALSE;
+    PNET_BUFFER Nb;
+    ULONG TotalLen;
+    UCHAR PeekBuf[DNS_PEEK_LEN];
+    ULONG PeekLen;
+    const UCHAR *PeekPtr;
+    DNS_PARSED_FRAME Frame;
+    PUCHAR QueryBuf = NULL;
+    PUCHAR RespBuf = NULL;
+    CHAR QueryDomain[DNS_SPOOF_MAX_DOMAIN_LEN];
+    ULONG QueryDomainLen = 0;
+    USHORT QType = 0;
+    ULONG QSectionLen = 0;
+    USHORT OrigDnsFlags = 0;
+    DNS_SPOOF_RULE Rule;
+    BOOLEAN HasAnswer = FALSE;
+    USHORT AnswerRdLen = 0;
+    ULONG AnswerBytes = 0;
+    ULONG RespIpHdrLen;
+    ULONG RespDnsLen;
+    ULONG RespUdpLen;
+    ULONG RespTotalLen;
+    BOOLEAN Injected = FALSE;
 
     if (!gDnsSpoofInitialized || gDnsRuleCount == 0 || pFilter == NULL || OrigNbl == NULL)
     {
@@ -1007,11 +909,8 @@ DnsSpoofProcessSendNbl(
     }
 
     // Copy full query frame into contiguous buffer
-    QueryBuf = (PUCHAR)NdisAllocateMemoryWithTagPriority(
-                           pFilter->FilterHandle,
-                           TotalLen,
-                           FILTER_ALLOC_TAG,
-                           NormalPoolPriority);
+    QueryBuf = (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, TotalLen, FILTER_ALLOC_TAG,
+                                                         NormalPoolPriority);
     if (QueryBuf == NULL)
     {
         return FALSE;
@@ -1022,14 +921,8 @@ DnsSpoofProcessSendNbl(
         goto Exit;
     }
 
-    if (!DnsParseStandardQuery(
-             QueryBuf + Frame.UdpOffset + sizeof(DNS_UDP_HDR),
-             Frame.UdpLen - sizeof(DNS_UDP_HDR),
-             QueryDomain,
-             &QueryDomainLen,
-             &QType,
-             &QSectionLen,
-             &OrigDnsFlags))
+    if (!DnsParseStandardQuery(QueryBuf + Frame.UdpOffset + sizeof(DNS_UDP_HDR), Frame.UdpLen - sizeof(DNS_UDP_HDR),
+                               QueryDomain, &QueryDomainLen, &QType, &QSectionLen, &OrigDnsFlags))
     {
         goto Exit;
     }
@@ -1061,9 +954,7 @@ DnsSpoofProcessSendNbl(
         AnswerBytes = 0;
     }
 
-    RespIpHdrLen = (Frame.AddressFamily == REDIRECT_AF_IPV4)
-                       ? sizeof(DNS_IPV4_HDR)
-                       : sizeof(DNS_IPV6_HDR);
+    RespIpHdrLen = (Frame.AddressFamily == REDIRECT_AF_IPV4) ? sizeof(DNS_IPV4_HDR) : sizeof(DNS_IPV6_HDR);
     RespDnsLen = DNS_HEADER_LEN + QSectionLen + AnswerBytes;
     RespUdpLen = sizeof(DNS_UDP_HDR) + RespDnsLen;
     RespTotalLen = Frame.IpOffset + RespIpHdrLen + RespUdpLen;
@@ -1073,11 +964,8 @@ DnsSpoofProcessSendNbl(
         goto Exit;
     }
 
-    RespBuf = (PUCHAR)NdisAllocateMemoryWithTagPriority(
-                          pFilter->FilterHandle,
-                          RespTotalLen,
-                          FILTER_ALLOC_TAG,
-                          NormalPoolPriority);
+    RespBuf = (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, RespTotalLen, FILTER_ALLOC_TAG,
+                                                        NormalPoolPriority);
     if (RespBuf == NULL)
     {
         goto Exit;
@@ -1088,7 +976,7 @@ DnsSpoofProcessSendNbl(
     // 1. L2 header (preserve Ethernet + VLAN tags, swap DstMac <-> SrcMac)
     NdisMoveMemory(RespBuf, QueryBuf, Frame.IpOffset);
     {
-        PDNS_ETH_HDR    RespEth = (PDNS_ETH_HDR)RespBuf;
+        PDNS_ETH_HDR RespEth = (PDNS_ETH_HDR)RespBuf;
         const DNS_ETH_HDR *OrigEth = (const DNS_ETH_HDR *)QueryBuf;
         NdisMoveMemory(RespEth->DstMac, OrigEth->SrcMac, DNS_ETH_ADDR_LEN);
         NdisMoveMemory(RespEth->SrcMac, OrigEth->DstMac, DNS_ETH_ADDR_LEN);
@@ -1124,12 +1012,12 @@ DnsSpoofProcessSendNbl(
 
     // 3. L4 UDP header + DNS response payload
     {
-        PUCHAR          UdpPtr = RespBuf + Frame.IpOffset + RespIpHdrLen;
-        PDNS_UDP_HDR    Udp = (PDNS_UDP_HDR)UdpPtr;
-        PUCHAR          RespDns = UdpPtr + sizeof(DNS_UDP_HDR);
-        PDNS_WIRE_HDR   DnsHdr = (PDNS_WIRE_HDR)RespDns;
-        const UCHAR    *OrigDns = QueryBuf + Frame.UdpOffset + sizeof(DNS_UDP_HDR);
-        USHORT          RespFlagsHost;
+        PUCHAR UdpPtr = RespBuf + Frame.IpOffset + RespIpHdrLen;
+        PDNS_UDP_HDR Udp = (PDNS_UDP_HDR)UdpPtr;
+        PUCHAR RespDns = UdpPtr + sizeof(DNS_UDP_HDR);
+        PDNS_WIRE_HDR DnsHdr = (PDNS_WIRE_HDR)RespDns;
+        const UCHAR *OrigDns = QueryBuf + Frame.UdpOffset + sizeof(DNS_UDP_HDR);
+        USHORT RespFlagsHost;
 
         Udp->SrcPort = Frame.DstPort;
         Udp->DstPort = Frame.SrcPort;
@@ -1150,8 +1038,8 @@ DnsSpoofProcessSendNbl(
 
         if (HasAnswer)
         {
-            PUCHAR  Ans = RespDns + DNS_HEADER_LEN + QSectionLen;
-            ULONG   TtlNet = RtlUlongByteSwap(Rule.Ttl);
+            PUCHAR Ans = RespDns + DNS_HEADER_LEN + QSectionLen;
+            ULONG TtlNet = RtlUlongByteSwap(Rule.Ttl);
 
             // Compressed NAME pointer to offset 12 (0xC00C)
             Ans[0] = 0xC0;
@@ -1178,12 +1066,10 @@ DnsSpoofProcessSendNbl(
             }
         }
 
-        Udp->Checksum = DnsCalcUdpChecksum(
-                            Frame.AddressFamily,
-                            Frame.DstIp,    // Response SrcIp = Query DstIp
-                            Frame.SrcIp,    // Response DstIp = Query SrcIp
-                            UdpPtr,
-                            RespUdpLen);
+        Udp->Checksum = DnsCalcUdpChecksum(Frame.AddressFamily,
+                                           Frame.DstIp,  // Response SrcIp = Query DstIp
+                                           Frame.SrcIp,  // Response DstIp = Query SrcIp
+                                           UdpPtr, RespUdpLen);
     }
 
     Injected = RedirectInjectLocalPacket(pFilter, RespBuf, RespTotalLen, DispatchLevel);

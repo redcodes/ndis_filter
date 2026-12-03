@@ -17,35 +17,35 @@ Abstract:
 
 #include "precomp.h"
 
-#define __FILENUMBER    'RDIR'
+#define __FILENUMBER 'RDIR'
 
 //
 // Protocol constants
 //
-#define ETH_ADDR_LEN                6
-#define ETH_TYPE_IPV4               0x0800
-#define ETH_TYPE_IPV6               0x86DD
-#define ETH_TYPE_VLAN               0x8100
-#define ETH_TYPE_QINQ               0x88A8
+#define ETH_ADDR_LEN 6
+#define ETH_TYPE_IPV4 0x0800
+#define ETH_TYPE_IPV6 0x86DD
+#define ETH_TYPE_VLAN 0x8100
+#define ETH_TYPE_QINQ 0x88A8
 
-#define IPV6_NEXTHDR_HOPBYHOP       0
-#define IPV6_NEXTHDR_ROUTING        43
-#define IPV6_NEXTHDR_FRAGMENT       44
-#define IPV6_NEXTHDR_DSTOPTS        60
+#define IPV6_NEXTHDR_HOPBYHOP 0
+#define IPV6_NEXTHDR_ROUTING 43
+#define IPV6_NEXTHDR_FRAGMENT 44
+#define IPV6_NEXTHDR_DSTOPTS 60
 
-#define TCP_FLAG_FIN                0x01
-#define TCP_FLAG_PSH                0x08
-#define TCP_FLAG_CWR                0x80
+#define TCP_FLAG_FIN 0x01
+#define TCP_FLAG_PSH 0x08
+#define TCP_FLAG_CWR 0x80
 
-#define REDIRECT_PEEK_SIZE          128
-#define REDIRECT_MAX_VLAN_DEPTH     2
-#define REDIRECT_MAX_IPV6_EXT       8
-#define REDIRECT_DEFAULT_MSS_V4     1460
-#define REDIRECT_DEFAULT_MSS_V6     1440
+#define REDIRECT_PEEK_SIZE 128
+#define REDIRECT_MAX_VLAN_DEPTH 2
+#define REDIRECT_MAX_IPV6_EXT 8
+#define REDIRECT_DEFAULT_MSS_V4 1460
+#define REDIRECT_DEFAULT_MSS_V6 1440
 
-#define REDIRECT_SESSION_BUCKETS    256
-#define REDIRECT_MAX_SESSIONS       4096
-#define REDIRECT_SESSION_TIMEOUT    (120LL * 10000000LL) // 120s in 100ns units
+#define REDIRECT_SESSION_BUCKETS 256
+#define REDIRECT_MAX_SESSIONS 4096
+#define REDIRECT_SESSION_TIMEOUT (120LL * 10000000LL)  // 120s in 100ns units
 
 //
 // Packed network headers
@@ -54,76 +54,76 @@ Abstract:
 
 typedef struct _ETH_HEADER
 {
-    UCHAR       DstMac[ETH_ADDR_LEN];
-    UCHAR       SrcMac[ETH_ADDR_LEN];
-    USHORT      EtherType;
+    UCHAR DstMac[ETH_ADDR_LEN];
+    UCHAR SrcMac[ETH_ADDR_LEN];
+    USHORT EtherType;
 } ETH_HEADER, *PETH_HEADER;
 
 typedef struct _VLAN_HEADER
 {
-    USHORT      Tci;
-    USHORT      EtherType;
+    USHORT Tci;
+    USHORT EtherType;
 } VLAN_HEADER, *PVLAN_HEADER;
 
 typedef struct _IPV4_HEADER
 {
-    UCHAR       VerIhl;
-    UCHAR       Tos;
-    USHORT      TotalLength;
-    USHORT      Identification;
-    USHORT      FlagsFragOffset;
-    UCHAR       Ttl;
-    UCHAR       Protocol;
-    USHORT      HeaderChecksum;
-    UCHAR       SrcAddr[4];
-    UCHAR       DstAddr[4];
+    UCHAR VerIhl;
+    UCHAR Tos;
+    USHORT TotalLength;
+    USHORT Identification;
+    USHORT FlagsFragOffset;
+    UCHAR Ttl;
+    UCHAR Protocol;
+    USHORT HeaderChecksum;
+    UCHAR SrcAddr[4];
+    UCHAR DstAddr[4];
 } IPV4_HEADER, *PIPV4_HEADER;
 
 typedef struct _IPV6_HEADER
 {
-    UCHAR       VerTcHi;
-    UCHAR       TcLoFlowHi;
-    USHORT      FlowLo;
-    USHORT      PayloadLength;
-    UCHAR       NextHeader;
-    UCHAR       HopLimit;
-    UCHAR       SrcAddr[16];
-    UCHAR       DstAddr[16];
+    UCHAR VerTcHi;
+    UCHAR TcLoFlowHi;
+    USHORT FlowLo;
+    USHORT PayloadLength;
+    UCHAR NextHeader;
+    UCHAR HopLimit;
+    UCHAR SrcAddr[16];
+    UCHAR DstAddr[16];
 } IPV6_HEADER, *PIPV6_HEADER;
 
 typedef struct _IPV6_EXT_HEADER
 {
-    UCHAR       NextHeader;
-    UCHAR       HdrExtLen;
+    UCHAR NextHeader;
+    UCHAR HdrExtLen;
 } IPV6_EXT_HEADER, *PIPV6_EXT_HEADER;
 
 typedef struct _IPV6_FRAG_HEADER
 {
-    UCHAR       NextHeader;
-    UCHAR       Reserved;
-    USHORT      FragOffsetResM;
-    ULONG       Identification;
+    UCHAR NextHeader;
+    UCHAR Reserved;
+    USHORT FragOffsetResM;
+    ULONG Identification;
 } IPV6_FRAG_HEADER, *PIPV6_FRAG_HEADER;
 
 typedef struct _TCP_HEADER
 {
-    USHORT      SrcPort;
-    USHORT      DstPort;
-    ULONG       SeqNum;
-    ULONG       AckNum;
-    UCHAR       DataOffsetRes;
-    UCHAR       Flags;
-    USHORT      Window;
-    USHORT      Checksum;
-    USHORT      UrgentPtr;
+    USHORT SrcPort;
+    USHORT DstPort;
+    ULONG SeqNum;
+    ULONG AckNum;
+    UCHAR DataOffsetRes;
+    UCHAR Flags;
+    USHORT Window;
+    USHORT Checksum;
+    USHORT UrgentPtr;
 } TCP_HEADER, *PTCP_HEADER;
 
 typedef struct _UDP_HEADER
 {
-    USHORT      SrcPort;
-    USHORT      DstPort;
-    USHORT      Length;
-    USHORT      Checksum;
+    USHORT SrcPort;
+    USHORT DstPort;
+    USHORT Length;
+    USHORT Checksum;
 } UDP_HEADER, *PUDP_HEADER;
 
 #include <poppack.h>
@@ -133,18 +133,18 @@ typedef struct _UDP_HEADER
 //
 typedef struct _PARSED_PACKET_INFO
 {
-    UCHAR               AddressFamily;
-    UCHAR               Protocol;
-    ULONG               IpHeaderOffset;
-    ULONG               IpHeaderLength;
-    ULONG               L4HeaderOffset;
-    ULONG               IpPayloadL4Len; // 0 when LSOv2 leaves IP length 0
-    REDIRECT_IP_ADDR    SrcIp;
-    REDIRECT_IP_ADDR    DstIp;
-    USHORT              SrcPort;        // Network byte order
-    USHORT              DstPort;        // Network byte order
-    UCHAR               SrcMac[ETH_ADDR_LEN];
-    UCHAR               DstMac[ETH_ADDR_LEN];
+    UCHAR AddressFamily;
+    UCHAR Protocol;
+    ULONG IpHeaderOffset;
+    ULONG IpHeaderLength;
+    ULONG L4HeaderOffset;
+    ULONG IpPayloadL4Len;  // 0 when LSOv2 leaves IP length 0
+    REDIRECT_IP_ADDR SrcIp;
+    REDIRECT_IP_ADDR DstIp;
+    USHORT SrcPort;  // Network byte order
+    USHORT DstPort;  // Network byte order
+    UCHAR SrcMac[ETH_ADDR_LEN];
+    UCHAR DstMac[ETH_ADDR_LEN];
 } PARSED_PACKET_INFO, *PPARSED_PACKET_INFO;
 
 //
@@ -158,38 +158,38 @@ typedef struct _PARSED_PACKET_INFO
 //
 typedef struct _REDIRECT_SESSION
 {
-    LIST_ENTRY          HashLink;
-    LIST_ENTRY          LruLink;
-    ULONG               RuleId;
-    UCHAR               AddressFamily;
-    UCHAR               Protocol;
-    BOOLEAN             HasOrigDstMac;
-    BOOLEAN             IsLocalLoopback;
-    REDIRECT_IP_ADDR    LocalIp;
-    USHORT              LocalPort;      // Network byte order
-    USHORT              NewDstPort;     // Network byte order
-    REDIRECT_IP_ADDR    NewDstIp;
-    REDIRECT_IP_ADDR    OrigDstIp;
-    REDIRECT_IP_ADDR    ClientIp;       // Used when IsLocalLoopback == TRUE
-    USHORT              OrigDstPort;    // Network byte order
-    UCHAR               OrigDstMac[ETH_ADDR_LEN];
-    LARGE_INTEGER       LastActiveTime;
+    LIST_ENTRY HashLink;
+    LIST_ENTRY LruLink;
+    ULONG RuleId;
+    UCHAR AddressFamily;
+    UCHAR Protocol;
+    BOOLEAN HasOrigDstMac;
+    BOOLEAN IsLocalLoopback;
+    REDIRECT_IP_ADDR LocalIp;
+    USHORT LocalPort;   // Network byte order
+    USHORT NewDstPort;  // Network byte order
+    REDIRECT_IP_ADDR NewDstIp;
+    REDIRECT_IP_ADDR OrigDstIp;
+    REDIRECT_IP_ADDR ClientIp;  // Used when IsLocalLoopback == TRUE
+    USHORT OrigDstPort;         // Network byte order
+    UCHAR OrigDstMac[ETH_ADDR_LEN];
+    LARGE_INTEGER LastActiveTime;
 } REDIRECT_SESSION, *PREDIRECT_SESSION;
 
 //
 // Global redirect state
 //
-static BOOLEAN          gRedirectInitialized = FALSE;
+static BOOLEAN gRedirectInitialized = FALSE;
 
-static NDIS_RW_LOCK     gRuleLock;
-static REDIRECT_RULE    gRules[MAX_REDIRECT_RULES];
-static ULONG            gRuleCount = 0;
-static ULONG            gNextRuleId = 1;
+static NDIS_RW_LOCK gRuleLock;
+static REDIRECT_RULE gRules[MAX_REDIRECT_RULES];
+static ULONG gRuleCount = 0;
+static ULONG gNextRuleId = 1;
 
-static FILTER_LOCK      gSessionLock;
-static LIST_ENTRY       gSessionBuckets[REDIRECT_SESSION_BUCKETS];
-static LIST_ENTRY       gSessionLru;
-static ULONG            gSessionCount = 0;
+static FILTER_LOCK gSessionLock;
+static LIST_ENTRY gSessionBuckets[REDIRECT_SESSION_BUCKETS];
+static LIST_ENTRY gSessionLru;
+static ULONG gSessionCount = 0;
 
 //
 // Forward declaration for async local loopback receive injection DPC
@@ -199,58 +199,29 @@ KDEFERRED_ROUTINE RedirectInjectDpcRoutine;
 //
 // Helper functions: IP address utilities
 //
-static
-__inline
-ULONG
-RedirectIpByteLen(
-    IN UCHAR    AddressFamily
-    )
-{
-    return (AddressFamily == REDIRECT_AF_IPV6) ? 16 : 4;
-}
+static __inline ULONG RedirectIpByteLen(IN UCHAR AddressFamily) { return (AddressFamily == REDIRECT_AF_IPV6) ? 16 : 4; }
 
-static
-__inline
-BOOLEAN
-RedirectIpEqual(
-    IN UCHAR                    AddressFamily,
-    IN const REDIRECT_IP_ADDR  *A,
-    IN const REDIRECT_IP_ADDR  *B
-    )
+static __inline BOOLEAN RedirectIpEqual(IN UCHAR AddressFamily, IN const REDIRECT_IP_ADDR *A,
+                                        IN const REDIRECT_IP_ADDR *B)
 {
     ULONG Len = RedirectIpByteLen(AddressFamily);
     return (RtlCompareMemory(A, B, Len) == Len) ? TRUE : FALSE;
 }
 
-static
-__inline
-VOID
-RedirectCopyIp(
-    IN  UCHAR                   AddressFamily,
-    OUT PREDIRECT_IP_ADDR       Dst,
-    IN  const VOID             *SrcBytes
-    )
+static __inline VOID RedirectCopyIp(IN UCHAR AddressFamily, OUT PREDIRECT_IP_ADDR Dst, IN const VOID *SrcBytes)
 {
     ULONG Len = RedirectIpByteLen(AddressFamily);
     NdisZeroMemory(Dst, sizeof(REDIRECT_IP_ADDR));
     NdisMoveMemory(Dst, SrcBytes, Len);
 }
 
-static
-ULONG
-RedirectHashSessionKey(
-    IN UCHAR                    AddressFamily,
-    IN UCHAR                    Protocol,
-    IN BOOLEAN                  IsLocalLoopback,
-    IN const REDIRECT_IP_ADDR  *LocalIp,
-    IN USHORT                   LocalPort,
-    IN const REDIRECT_IP_ADDR  *RemoteIp,
-    IN USHORT                   RemotePort
-    )
+static ULONG RedirectHashSessionKey(IN UCHAR AddressFamily, IN UCHAR Protocol, IN BOOLEAN IsLocalLoopback,
+                                    IN const REDIRECT_IP_ADDR *LocalIp, IN USHORT LocalPort,
+                                    IN const REDIRECT_IP_ADDR *RemoteIp, IN USHORT RemotePort)
 {
-    ULONG   Hash = 2166136261UL;
-    ULONG   Len = RedirectIpByteLen(AddressFamily);
-    ULONG   i;
+    ULONG Hash = 2166136261UL;
+    ULONG Len = RedirectIpByteLen(AddressFamily);
+    ULONG i;
 
     Hash = (Hash ^ AddressFamily) * 16777619UL;
     Hash = (Hash ^ Protocol) * 16777619UL;
@@ -270,16 +241,10 @@ RedirectHashSessionKey(
 //
 // Helper functions: Checksums (big-endian byte accumulation, endianness-safe)
 //
-static
-ULONG
-RedirectSumBytesBe(
-    IN const UCHAR *Buf,
-    IN ULONG        Len,
-    IN ULONG        InitialSum
-    )
+static ULONG RedirectSumBytesBe(IN const UCHAR *Buf, IN ULONG Len, IN ULONG InitialSum)
 {
-    ULONG   Sum = InitialSum;
-    ULONG   i = 0;
+    ULONG Sum = InitialSum;
+    ULONG i = 0;
 
     while (i + 1 < Len)
     {
@@ -295,12 +260,7 @@ RedirectSumBytesBe(
     return Sum;
 }
 
-static
-__inline
-USHORT
-RedirectFoldSum(
-    IN ULONG    Sum
-    )
+static __inline USHORT RedirectFoldSum(IN ULONG Sum)
 {
     while ((Sum >> 16) != 0)
     {
@@ -310,15 +270,10 @@ RedirectFoldSum(
     return (USHORT)Sum;
 }
 
-static
-VOID
-RedirectRecalcIpv4Checksum(
-    IN OUT PIPV4_HEADER Ip4,
-    IN     ULONG        Ihl
-    )
+static VOID RedirectRecalcIpv4Checksum(IN OUT PIPV4_HEADER Ip4, IN ULONG Ihl)
 {
-    ULONG   Sum;
-    USHORT  Folded;
+    ULONG Sum;
+    USHORT Folded;
 
     Ip4->HeaderChecksum = 0;
     Sum = RedirectSumBytesBe((const UCHAR *)Ip4, Ihl, 0);
@@ -326,18 +281,10 @@ RedirectRecalcIpv4Checksum(
     Ip4->HeaderChecksum = RtlUshortByteSwap(Folded);
 }
 
-static
-USHORT
-RedirectCalcPseudoHeaderSum(
-    IN UCHAR        AddressFamily,
-    IN UCHAR        Protocol,
-    IN const UCHAR *SrcIp,
-    IN const UCHAR *DstIp,
-    IN ULONG        L4Len,
-    IN BOOLEAN      IncludeLength
-    )
+static USHORT RedirectCalcPseudoHeaderSum(IN UCHAR AddressFamily, IN UCHAR Protocol, IN const UCHAR *SrcIp,
+                                          IN const UCHAR *DstIp, IN ULONG L4Len, IN BOOLEAN IncludeLength)
 {
-    ULONG   Sum = 0;
+    ULONG Sum = 0;
 
     if (AddressFamily == REDIRECT_AF_IPV4)
     {
@@ -364,20 +311,12 @@ RedirectCalcPseudoHeaderSum(
     return RedirectFoldSum(Sum);
 }
 
-static
-VOID
-RedirectRecalcL4Checksum(
-    IN     UCHAR        AddressFamily,
-    IN     UCHAR        Protocol,
-    IN     const UCHAR *SrcIp,
-    IN     const UCHAR *DstIp,
-    IN OUT PUCHAR       L4Header,
-    IN     ULONG        L4Len,
-    IN     BOOLEAN      KeepZeroUdpV4
-    )
+static VOID RedirectRecalcL4Checksum(IN UCHAR AddressFamily, IN UCHAR Protocol, IN const UCHAR *SrcIp,
+                                     IN const UCHAR *DstIp, IN OUT PUCHAR L4Header, IN ULONG L4Len,
+                                     IN BOOLEAN KeepZeroUdpV4)
 {
-    ULONG   Sum;
-    USHORT  CsumHost;
+    ULONG Sum;
+    USHORT CsumHost;
 
     if (Protocol == REDIRECT_PROTO_TCP)
     {
@@ -413,18 +352,12 @@ RedirectRecalcL4Checksum(
 //
 // Helper function: Packet header parser (Ethernet + VLAN + IPv4/IPv6 + TCP/UDP)
 //
-static
-BOOLEAN
-RedirectParsePacketHeaders(
-    IN  const UCHAR        *Data,
-    IN  ULONG               DataLen,
-    OUT PPARSED_PACKET_INFO Info
-    )
+static BOOLEAN RedirectParsePacketHeaders(IN const UCHAR *Data, IN ULONG DataLen, OUT PPARSED_PACKET_INFO Info)
 {
-    const ETH_HEADER   *Eth;
-    USHORT              EtherType;
-    ULONG               Offset;
-    ULONG               VlanDepth;
+    const ETH_HEADER *Eth;
+    USHORT EtherType;
+    ULONG Offset;
+    ULONG VlanDepth;
 
     if (DataLen < sizeof(ETH_HEADER))
     {
@@ -441,9 +374,7 @@ RedirectParsePacketHeaders(
     Offset = sizeof(ETH_HEADER);
 
     for (VlanDepth = 0;
-         VlanDepth < REDIRECT_MAX_VLAN_DEPTH &&
-         (EtherType == ETH_TYPE_VLAN || EtherType == ETH_TYPE_QINQ);
-         VlanDepth++)
+         VlanDepth < REDIRECT_MAX_VLAN_DEPTH && (EtherType == ETH_TYPE_VLAN || EtherType == ETH_TYPE_QINQ); VlanDepth++)
     {
         const VLAN_HEADER *Vlan;
 
@@ -461,10 +392,10 @@ RedirectParsePacketHeaders(
 
     if (EtherType == ETH_TYPE_IPV4)
     {
-        const IPV4_HEADER  *Ip4;
-        ULONG               Ihl;
-        USHORT              TotalLen;
-        USHORT              FragField;
+        const IPV4_HEADER *Ip4;
+        ULONG Ihl;
+        USHORT TotalLen;
+        USHORT FragField;
 
         if (Offset + sizeof(IPV4_HEADER) > DataLen)
         {
@@ -510,12 +441,12 @@ RedirectParsePacketHeaders(
     }
     else if (EtherType == ETH_TYPE_IPV6)
     {
-        const IPV6_HEADER  *Ip6;
-        UCHAR               NextHdr;
-        ULONG               ExtOffset;
-        ULONG               ExtTotalLen = 0;
-        ULONG               ExtCount;
-        USHORT              PayloadLen;
+        const IPV6_HEADER *Ip6;
+        UCHAR NextHdr;
+        ULONG ExtOffset;
+        ULONG ExtTotalLen = 0;
+        ULONG ExtCount;
+        USHORT PayloadLen;
 
         if (Offset + sizeof(IPV6_HEADER) > DataLen)
         {
@@ -538,12 +469,11 @@ RedirectParsePacketHeaders(
             {
                 break;
             }
-            else if (NextHdr == IPV6_NEXTHDR_HOPBYHOP ||
-                     NextHdr == IPV6_NEXTHDR_ROUTING ||
+            else if (NextHdr == IPV6_NEXTHDR_HOPBYHOP || NextHdr == IPV6_NEXTHDR_ROUTING ||
                      NextHdr == IPV6_NEXTHDR_DSTOPTS)
             {
-                const IPV6_EXT_HEADER  *Ext;
-                ULONG                   HdrLen;
+                const IPV6_EXT_HEADER *Ext;
+                ULONG HdrLen;
 
                 if (ExtOffset + sizeof(IPV6_EXT_HEADER) > DataLen)
                 {
@@ -564,7 +494,7 @@ RedirectParsePacketHeaders(
             else if (NextHdr == IPV6_NEXTHDR_FRAGMENT)
             {
                 const IPV6_FRAG_HEADER *Frag;
-                USHORT                  FragOffset;
+                USHORT FragOffset;
 
                 if (ExtOffset + sizeof(IPV6_FRAG_HEADER) > DataLen)
                 {
@@ -644,18 +574,13 @@ RedirectParsePacketHeaders(
 //
 // Helper functions: Session table
 //
-static
-VOID
-RedirectPurgeSessionsByRuleId(
-    IN ULONG    RuleId,
-    IN BOOLEAN  ClearAll
-    )
+static VOID RedirectPurgeSessionsByRuleId(IN ULONG RuleId, IN BOOLEAN ClearAll)
 {
-    PLIST_ENTRY         Entry;
-    PLIST_ENTRY         NextEntry;
-    PREDIRECT_SESSION   Session;
-    LIST_ENTRY          FreeList;
-    BOOLEAN             bFalse = FALSE;
+    PLIST_ENTRY Entry;
+    PLIST_ENTRY NextEntry;
+    PREDIRECT_SESSION Session;
+    LIST_ENTRY FreeList;
+    BOOLEAN bFalse = FALSE;
 
     InitializeListHead(&FreeList);
 
@@ -688,39 +613,21 @@ RedirectPurgeSessionsByRuleId(
     }
 }
 
-static
-VOID
-RedirectUpsertSessionInternal(
-    IN UCHAR                    AddressFamily,
-    IN UCHAR                    Protocol,
-    IN BOOLEAN                  IsLocalLoopback,
-    IN const REDIRECT_IP_ADDR  *KeyLocalIp,
-    IN USHORT                   KeyLocalPort,
-    IN const REDIRECT_IP_ADDR  *KeyRemoteIp,
-    IN USHORT                   KeyRemotePort,
-    IN ULONG                    RuleId,
-    IN const REDIRECT_IP_ADDR  *OrigDstIp,
-    IN USHORT                   OrigDstPort,
-    IN const REDIRECT_IP_ADDR  *ClientIp,
-    IN BOOLEAN                  HasOrigDstMac,
-    IN const UCHAR             *OrigDstMac,
-    IN BOOLEAN                  DispatchLevel
-    )
+static VOID RedirectUpsertSessionInternal(IN UCHAR AddressFamily, IN UCHAR Protocol, IN BOOLEAN IsLocalLoopback,
+                                          IN const REDIRECT_IP_ADDR *KeyLocalIp, IN USHORT KeyLocalPort,
+                                          IN const REDIRECT_IP_ADDR *KeyRemoteIp, IN USHORT KeyRemotePort,
+                                          IN ULONG RuleId, IN const REDIRECT_IP_ADDR *OrigDstIp, IN USHORT OrigDstPort,
+                                          IN const REDIRECT_IP_ADDR *ClientIp, IN BOOLEAN HasOrigDstMac,
+                                          IN const UCHAR *OrigDstMac, IN BOOLEAN DispatchLevel)
 {
-    ULONG               Bucket;
-    PLIST_ENTRY         Entry;
-    PREDIRECT_SESSION   Session = NULL;
-    LARGE_INTEGER       Now;
+    ULONG Bucket;
+    PLIST_ENTRY Entry;
+    PREDIRECT_SESSION Session = NULL;
+    LARGE_INTEGER Now;
 
     NdisGetCurrentSystemTime(&Now);
-    Bucket = RedirectHashSessionKey(
-                 AddressFamily,
-                 Protocol,
-                 IsLocalLoopback,
-                 KeyLocalIp,
-                 KeyLocalPort,
-                 KeyRemoteIp,
-                 KeyRemotePort);
+    Bucket = RedirectHashSessionKey(AddressFamily, Protocol, IsLocalLoopback, KeyLocalIp, KeyLocalPort, KeyRemoteIp,
+                                    KeyRemotePort);
 
     FILTER_ACQUIRE_LOCK(&gSessionLock, DispatchLevel);
 
@@ -729,11 +636,8 @@ RedirectUpsertSessionInternal(
     {
         PREDIRECT_SESSION Cand = CONTAINING_RECORD(Entry, REDIRECT_SESSION, HashLink);
 
-        if (Cand->IsLocalLoopback == IsLocalLoopback &&
-            Cand->AddressFamily == AddressFamily &&
-            Cand->Protocol == Protocol &&
-            Cand->LocalPort == KeyLocalPort &&
-            Cand->NewDstPort == KeyRemotePort &&
+        if (Cand->IsLocalLoopback == IsLocalLoopback && Cand->AddressFamily == AddressFamily &&
+            Cand->Protocol == Protocol && Cand->LocalPort == KeyLocalPort && Cand->NewDstPort == KeyRemotePort &&
             RedirectIpEqual(AddressFamily, &Cand->LocalIp, KeyLocalIp) &&
             RedirectIpEqual(AddressFamily, &Cand->NewDstIp, KeyRemoteIp))
         {
@@ -759,10 +663,8 @@ RedirectUpsertSessionInternal(
         }
         else
         {
-            Session = (PREDIRECT_SESSION)ExAllocatePoolWithTag(
-                                             NonPagedPool,
-                                             sizeof(REDIRECT_SESSION),
-                                             FILTER_ALLOC_TAG);
+            Session =
+                (PREDIRECT_SESSION)ExAllocatePoolWithTag(NonPagedPool, sizeof(REDIRECT_SESSION), FILTER_ALLOC_TAG);
             if (Session != NULL)
             {
                 gSessionCount++;
@@ -805,88 +707,40 @@ RedirectUpsertSessionInternal(
     FILTER_RELEASE_LOCK(&gSessionLock, DispatchLevel);
 }
 
-static
-VOID
-RedirectUpsertExternalSession(
-    IN const PARSED_PACKET_INFO    *PktInfo,
-    IN const REDIRECT_RULE         *Rule,
-    IN USHORT                       EffectiveNewPort,
-    IN BOOLEAN                      DispatchLevel
-    )
+static VOID RedirectUpsertExternalSession(IN const PARSED_PACKET_INFO *PktInfo, IN const REDIRECT_RULE *Rule,
+                                          IN USHORT EffectiveNewPort, IN BOOLEAN DispatchLevel)
 {
-    RedirectUpsertSessionInternal(
-        PktInfo->AddressFamily,
-        PktInfo->Protocol,
-        FALSE,
-        &PktInfo->SrcIp,
-        PktInfo->SrcPort,
-        &Rule->NewIp,
-        EffectiveNewPort,
-        Rule->RuleId,
-        &PktInfo->DstIp,
-        PktInfo->DstPort,
-        NULL,
-        ((Rule->Flags & REDIRECT_FLAG_REWRITE_MAC) != 0) ? TRUE : FALSE,
-        PktInfo->DstMac,
-        DispatchLevel);
+    RedirectUpsertSessionInternal(PktInfo->AddressFamily, PktInfo->Protocol, FALSE, &PktInfo->SrcIp, PktInfo->SrcPort,
+                                  &Rule->NewIp, EffectiveNewPort, Rule->RuleId, &PktInfo->DstIp, PktInfo->DstPort, NULL,
+                                  ((Rule->Flags & REDIRECT_FLAG_REWRITE_MAC) != 0) ? TRUE : FALSE, PktInfo->DstMac,
+                                  DispatchLevel);
 }
 
-static
-VOID
-RedirectUpsertLocalSession(
-    IN const PARSED_PACKET_INFO    *PktInfo,
-    IN const REDIRECT_RULE         *Rule,
-    IN USHORT                       EffectiveNewPort,
-    IN BOOLEAN                      DispatchLevel
-    )
+static VOID RedirectUpsertLocalSession(IN const PARSED_PACKET_INFO *PktInfo, IN const REDIRECT_RULE *Rule,
+                                       IN USHORT EffectiveNewPort, IN BOOLEAN DispatchLevel)
 {
     // Local server reply will have:
     //   SrcIp = Rule->NewIp, SrcPort = EffectiveNewPort
     //   DstIp = PktInfo->DstIp (OrigDstIp), DstPort = PktInfo->SrcPort (ClientPort)
-    RedirectUpsertSessionInternal(
-        PktInfo->AddressFamily,
-        PktInfo->Protocol,
-        TRUE,
-        &Rule->NewIp,
-        EffectiveNewPort,
-        &PktInfo->DstIp,
-        PktInfo->SrcPort,
-        Rule->RuleId,
-        &PktInfo->DstIp,
-        PktInfo->DstPort,
-        &PktInfo->SrcIp,
-        FALSE,
-        NULL,
-        DispatchLevel);
+    RedirectUpsertSessionInternal(PktInfo->AddressFamily, PktInfo->Protocol, TRUE, &Rule->NewIp, EffectiveNewPort,
+                                  &PktInfo->DstIp, PktInfo->SrcPort, Rule->RuleId, &PktInfo->DstIp, PktInfo->DstPort,
+                                  &PktInfo->SrcIp, FALSE, NULL, DispatchLevel);
 }
 
-static
-BOOLEAN
-RedirectLookupExternalSession(
-    IN  const PARSED_PACKET_INFO   *PktInfo,
-    IN  BOOLEAN                     DispatchLevel,
-    OUT PREDIRECT_IP_ADDR           OrigSrcIp,
-    OUT PUSHORT                     OrigSrcPort,
-    OUT PUCHAR                      OrigSrcMac,
-    OUT PBOOLEAN                    RestoreSrcMac
-    )
+static BOOLEAN RedirectLookupExternalSession(IN const PARSED_PACKET_INFO *PktInfo, IN BOOLEAN DispatchLevel,
+                                             OUT PREDIRECT_IP_ADDR OrigSrcIp, OUT PUSHORT OrigSrcPort,
+                                             OUT PUCHAR OrigSrcMac, OUT PBOOLEAN RestoreSrcMac)
 {
-    ULONG               Bucket;
-    PLIST_ENTRY         Entry;
-    PLIST_ENTRY         NextEntry;
-    PREDIRECT_SESSION   ExpiredSession = NULL;
-    LARGE_INTEGER       Now;
-    BOOLEAN             Found = FALSE;
+    ULONG Bucket;
+    PLIST_ENTRY Entry;
+    PLIST_ENTRY NextEntry;
+    PREDIRECT_SESSION ExpiredSession = NULL;
+    LARGE_INTEGER Now;
+    BOOLEAN Found = FALSE;
 
     NdisGetCurrentSystemTime(&Now);
-    Bucket = RedirectHashSessionKey(
-                 PktInfo->AddressFamily,
-                 PktInfo->Protocol,
-                 FALSE,
-                 &PktInfo->DstIp,
-                 PktInfo->DstPort,
-                 &PktInfo->SrcIp,
-                 PktInfo->SrcPort);
+    Bucket = RedirectHashSessionKey(PktInfo->AddressFamily, PktInfo->Protocol, FALSE, &PktInfo->DstIp, PktInfo->DstPort,
+                                    &PktInfo->SrcIp, PktInfo->SrcPort);
 
     FILTER_ACQUIRE_LOCK(&gSessionLock, DispatchLevel);
 
@@ -896,10 +750,8 @@ RedirectLookupExternalSession(
         PREDIRECT_SESSION Cand = CONTAINING_RECORD(Entry, REDIRECT_SESSION, HashLink);
         NextEntry = Entry->Flink;
 
-        if (!Cand->IsLocalLoopback &&
-            Cand->AddressFamily == PktInfo->AddressFamily &&
-            Cand->Protocol == PktInfo->Protocol &&
-            Cand->LocalPort == PktInfo->DstPort &&
+        if (!Cand->IsLocalLoopback && Cand->AddressFamily == PktInfo->AddressFamily &&
+            Cand->Protocol == PktInfo->Protocol && Cand->LocalPort == PktInfo->DstPort &&
             Cand->NewDstPort == PktInfo->SrcPort &&
             RedirectIpEqual(PktInfo->AddressFamily, &Cand->LocalIp, &PktInfo->DstIp) &&
             RedirectIpEqual(PktInfo->AddressFamily, &Cand->NewDstIp, &PktInfo->SrcIp))
@@ -942,22 +794,16 @@ RedirectLookupExternalSession(
     return Found;
 }
 
-static
-BOOLEAN
-RedirectLookupLocalReplySession(
-    IN  const PARSED_PACKET_INFO   *PktInfo,
-    IN  BOOLEAN                     DispatchLevel,
-    OUT PREDIRECT_IP_ADDR           OrigDstIp,
-    OUT PUSHORT                     OrigDstPort,
-    OUT PREDIRECT_IP_ADDR           ClientIp
-    )
+static BOOLEAN RedirectLookupLocalReplySession(IN const PARSED_PACKET_INFO *PktInfo, IN BOOLEAN DispatchLevel,
+                                               OUT PREDIRECT_IP_ADDR OrigDstIp, OUT PUSHORT OrigDstPort,
+                                               OUT PREDIRECT_IP_ADDR ClientIp)
 {
-    ULONG               Bucket;
-    PLIST_ENTRY         Entry;
-    PLIST_ENTRY         NextEntry;
-    PREDIRECT_SESSION   ExpiredSession = NULL;
-    LARGE_INTEGER       Now;
-    BOOLEAN             Found = FALSE;
+    ULONG Bucket;
+    PLIST_ENTRY Entry;
+    PLIST_ENTRY NextEntry;
+    PREDIRECT_SESSION ExpiredSession = NULL;
+    LARGE_INTEGER Now;
+    BOOLEAN Found = FALSE;
 
     if (gSessionCount == 0)
     {
@@ -965,14 +811,8 @@ RedirectLookupLocalReplySession(
     }
 
     NdisGetCurrentSystemTime(&Now);
-    Bucket = RedirectHashSessionKey(
-                 PktInfo->AddressFamily,
-                 PktInfo->Protocol,
-                 TRUE,
-                 &PktInfo->SrcIp,
-                 PktInfo->SrcPort,
-                 &PktInfo->DstIp,
-                 PktInfo->DstPort);
+    Bucket = RedirectHashSessionKey(PktInfo->AddressFamily, PktInfo->Protocol, TRUE, &PktInfo->SrcIp, PktInfo->SrcPort,
+                                    &PktInfo->DstIp, PktInfo->DstPort);
 
     FILTER_ACQUIRE_LOCK(&gSessionLock, DispatchLevel);
 
@@ -982,10 +822,8 @@ RedirectLookupLocalReplySession(
         PREDIRECT_SESSION Cand = CONTAINING_RECORD(Entry, REDIRECT_SESSION, HashLink);
         NextEntry = Entry->Flink;
 
-        if (Cand->IsLocalLoopback &&
-            Cand->AddressFamily == PktInfo->AddressFamily &&
-            Cand->Protocol == PktInfo->Protocol &&
-            Cand->LocalPort == PktInfo->SrcPort &&
+        if (Cand->IsLocalLoopback && Cand->AddressFamily == PktInfo->AddressFamily &&
+            Cand->Protocol == PktInfo->Protocol && Cand->LocalPort == PktInfo->SrcPort &&
             Cand->NewDstPort == PktInfo->DstPort &&
             RedirectIpEqual(PktInfo->AddressFamily, &Cand->LocalIp, &PktInfo->SrcIp) &&
             RedirectIpEqual(PktInfo->AddressFamily, &Cand->NewDstIp, &PktInfo->DstIp))
@@ -1027,16 +865,11 @@ RedirectLookupLocalReplySession(
 //
 // Helper function: Match outbound packet against configured rules
 //
-static
-BOOLEAN
-RedirectMatchOutboundRule(
-    IN  const PARSED_PACKET_INFO   *PktInfo,
-    OUT PREDIRECT_RULE              MatchedRule
-    )
+static BOOLEAN RedirectMatchOutboundRule(IN const PARSED_PACKET_INFO *PktInfo, OUT PREDIRECT_RULE MatchedRule)
 {
-    LOCK_STATE  LockState;
-    ULONG       i;
-    BOOLEAN     Found = FALSE;
+    LOCK_STATE LockState;
+    ULONG i;
+    BOOLEAN Found = FALSE;
 
     NdisAcquireReadWriteLock(&gRuleLock, FALSE, &LockState);
 
@@ -1073,13 +906,7 @@ RedirectMatchOutboundRule(
     return Found;
 }
 
-static
-__inline
-BOOLEAN
-RedirectIsLocalRuleForPacket(
-    IN const REDIRECT_RULE         *Rule,
-    IN const PARSED_PACKET_INFO    *PktInfo
-    )
+static __inline BOOLEAN RedirectIsLocalRuleForPacket(IN const REDIRECT_RULE *Rule, IN const PARSED_PACKET_INFO *PktInfo)
 {
     if ((Rule->Flags & REDIRECT_FLAG_LOCAL_LOOPBACK) != 0)
     {
@@ -1098,17 +925,12 @@ RedirectIsLocalRuleForPacket(
 //
 // Helper functions: NET_BUFFER inspection and flat buffer copy
 //
-static
-BOOLEAN
-RedirectPeekNbHeaders(
-    IN  PNET_BUFFER             Nb,
-    OUT PPARSED_PACKET_INFO     Info
-    )
+static BOOLEAN RedirectPeekNbHeaders(IN PNET_BUFFER Nb, OUT PPARSED_PACKET_INFO Info)
 {
-    UCHAR   PeekBuf[REDIRECT_PEEK_SIZE];
-    ULONG   DataLen;
-    ULONG   PeekLen;
-    PUCHAR  HeaderPtr;
+    UCHAR PeekBuf[REDIRECT_PEEK_SIZE];
+    ULONG DataLen;
+    ULONG PeekLen;
+    PUCHAR HeaderPtr;
 
     DataLen = NET_BUFFER_DATA_LENGTH(Nb);
     if (DataLen < sizeof(ETH_HEADER) + sizeof(IPV4_HEADER) + sizeof(UDP_HEADER))
@@ -1126,26 +948,20 @@ RedirectPeekNbHeaders(
     return RedirectParsePacketHeaders(HeaderPtr, PeekLen, Info);
 }
 
-static
-BOOLEAN
-RedirectCopyNbToBuffer(
-    IN  PNET_BUFFER     Nb,
-    OUT PUCHAR          DstBuf,
-    IN  ULONG           TotalLen
-    )
+static BOOLEAN RedirectCopyNbToBuffer(IN PNET_BUFFER Nb, OUT PUCHAR DstBuf, IN ULONG TotalLen)
 {
-    PMDL    CurrMdl;
-    ULONG   MdlOffset;
-    ULONG   Remaining = TotalLen;
-    PUCHAR  DstPtr = DstBuf;
+    PMDL CurrMdl;
+    ULONG MdlOffset;
+    ULONG Remaining = TotalLen;
+    PUCHAR DstPtr = DstBuf;
 
     CurrMdl = NET_BUFFER_CURRENT_MDL(Nb);
     MdlOffset = NET_BUFFER_CURRENT_MDL_OFFSET(Nb);
 
     while (Remaining > 0 && CurrMdl != NULL)
     {
-        ULONG   MdlByteCount = MmGetMdlByteCount(CurrMdl);
-        PUCHAR  SrcPtr;
+        ULONG MdlByteCount = MmGetMdlByteCount(CurrMdl);
+        PUCHAR SrcPtr;
 
         if (MdlOffset >= MdlByteCount)
         {
@@ -1176,11 +992,7 @@ RedirectCopyNbToBuffer(
     return (Remaining == 0) ? TRUE : FALSE;
 }
 
-static
-ULONG
-RedirectGetLsoMss(
-    IN PNET_BUFFER_LIST Nbl
-    )
+static ULONG RedirectGetLsoMss(IN PNET_BUFFER_LIST Nbl)
 {
     NDIS_TCP_LARGE_SEND_OFFLOAD_NET_BUFFER_LIST_INFO LsoInfo;
 
@@ -1202,14 +1014,9 @@ RedirectGetLsoMss(
     return 0;
 }
 
-static
-ULONG
-RedirectResolveL4Length(
-    IN const PARSED_PACKET_INFO    *PktInfo,
-    IN ULONG                        FullBufLen
-    )
+static ULONG RedirectResolveL4Length(IN const PARSED_PACKET_INFO *PktInfo, IN ULONG FullBufLen)
 {
-    ULONG   MaxAvail;
+    ULONG MaxAvail;
 
     if (FullBufLen <= PktInfo->L4HeaderOffset)
     {
@@ -1225,21 +1032,15 @@ RedirectResolveL4Length(
     return MaxAvail;
 }
 
-static
-VOID
-RedirectUpdatePacketChecksums(
-    IN OUT PUCHAR                   PacketBuf,
-    IN     ULONG                    PacketLen,
-    IN     const PARSED_PACKET_INFO *PktInfo,
-    IN     BOOLEAN                  IsLso,
-    IN     BOOLEAN                  KeepZeroUdpV4
-    )
+static VOID RedirectUpdatePacketChecksums(IN OUT PUCHAR PacketBuf, IN ULONG PacketLen,
+                                          IN const PARSED_PACKET_INFO *PktInfo, IN BOOLEAN IsLso,
+                                          IN BOOLEAN KeepZeroUdpV4)
 {
-    PUCHAR  IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
-    PUCHAR  L4Ptr = PacketBuf + PktInfo->L4HeaderOffset;
-    PUCHAR  SrcIpPtr;
-    PUCHAR  DstIpPtr;
-    ULONG   L4Len;
+    PUCHAR IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
+    PUCHAR L4Ptr = PacketBuf + PktInfo->L4HeaderOffset;
+    PUCHAR SrcIpPtr;
+    PUCHAR DstIpPtr;
+    ULONG L4Len;
 
     if (PktInfo->AddressFamily == REDIRECT_AF_IPV4)
     {
@@ -1264,46 +1065,27 @@ RedirectUpdatePacketChecksums(
     if (IsLso && PktInfo->Protocol == REDIRECT_PROTO_TCP)
     {
         PTCP_HEADER Tcp = (PTCP_HEADER)L4Ptr;
-        USHORT      PseudoSum;
+        USHORT PseudoSum;
 
-        PseudoSum = RedirectCalcPseudoHeaderSum(
-                        PktInfo->AddressFamily,
-                        PktInfo->Protocol,
-                        SrcIpPtr,
-                        DstIpPtr,
-                        0,
-                        FALSE);
+        PseudoSum =
+            RedirectCalcPseudoHeaderSum(PktInfo->AddressFamily, PktInfo->Protocol, SrcIpPtr, DstIpPtr, 0, FALSE);
         Tcp->Checksum = RtlUshortByteSwap(PseudoSum);
     }
     else
     {
-        RedirectRecalcL4Checksum(
-            PktInfo->AddressFamily,
-            PktInfo->Protocol,
-            SrcIpPtr,
-            DstIpPtr,
-            L4Ptr,
-            L4Len,
-            KeepZeroUdpV4);
+        RedirectRecalcL4Checksum(PktInfo->AddressFamily, PktInfo->Protocol, SrcIpPtr, DstIpPtr, L4Ptr, L4Len,
+                                 KeepZeroUdpV4);
     }
 }
 
-static
-VOID
-RedirectApplyOutboundRewrite(
-    IN OUT PUCHAR                   PacketBuf,
-    IN     ULONG                    PacketLen,
-    IN     const PARSED_PACKET_INFO *PktInfo,
-    IN     const REDIRECT_RULE      *Rule,
-    IN     BOOLEAN                  IsLso,
-    IN     BOOLEAN                  HadTxChecksumOffload,
-    IN     BOOLEAN                  DispatchLevel
-    )
+static VOID RedirectApplyOutboundRewrite(IN OUT PUCHAR PacketBuf, IN ULONG PacketLen,
+                                         IN const PARSED_PACKET_INFO *PktInfo, IN const REDIRECT_RULE *Rule,
+                                         IN BOOLEAN IsLso, IN BOOLEAN HadTxChecksumOffload, IN BOOLEAN DispatchLevel)
 {
     PETH_HEADER Eth = (PETH_HEADER)PacketBuf;
-    PUCHAR      IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
-    PUCHAR      L4Ptr = PacketBuf + PktInfo->L4HeaderOffset;
-    USHORT      EffectiveNewPort;
+    PUCHAR IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
+    PUCHAR L4Ptr = PacketBuf + PktInfo->L4HeaderOffset;
+    USHORT EffectiveNewPort;
 
     if ((Rule->Flags & REDIRECT_FLAG_REWRITE_MAC) != 0)
     {
@@ -1336,30 +1118,17 @@ RedirectApplyOutboundRewrite(
 
     RedirectUpsertExternalSession(PktInfo, Rule, EffectiveNewPort, DispatchLevel);
 
-    RedirectUpdatePacketChecksums(
-        PacketBuf,
-        PacketLen,
-        PktInfo,
-        IsLso,
-        HadTxChecksumOffload ? FALSE : TRUE);
+    RedirectUpdatePacketChecksums(PacketBuf, PacketLen, PktInfo, IsLso, HadTxChecksumOffload ? FALSE : TRUE);
 }
 
-static
-VOID
-RedirectApplyInboundRestore(
-    IN OUT PUCHAR                   PacketBuf,
-    IN     ULONG                    PacketLen,
-    IN     const PARSED_PACKET_INFO *PktInfo,
-    IN     const REDIRECT_IP_ADDR   *OrigSrcIp,
-    IN     USHORT                   OrigSrcPort,
-    IN     const UCHAR              *OrigSrcMac,
-    IN     BOOLEAN                  RestoreSrcMac,
-    IN     BOOLEAN                  SkipChecksumRecalc
-    )
+static VOID RedirectApplyInboundRestore(IN OUT PUCHAR PacketBuf, IN ULONG PacketLen,
+                                        IN const PARSED_PACKET_INFO *PktInfo, IN const REDIRECT_IP_ADDR *OrigSrcIp,
+                                        IN USHORT OrigSrcPort, IN const UCHAR *OrigSrcMac, IN BOOLEAN RestoreSrcMac,
+                                        IN BOOLEAN SkipChecksumRecalc)
 {
     PETH_HEADER Eth = (PETH_HEADER)PacketBuf;
-    PUCHAR      IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
-    PUCHAR      L4Ptr = PacketBuf + PktInfo->L4HeaderOffset;
+    PUCHAR IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
+    PUCHAR L4Ptr = PacketBuf + PktInfo->L4HeaderOffset;
 
     if (RestoreSrcMac)
     {
@@ -1397,17 +1166,11 @@ RedirectApplyInboundRestore(
 //
 // Helper functions: Local loopback receive NBL creation, LSO segmentation, async injection
 //
-static
-PNET_BUFFER_LIST
-RedirectWrapBufferAsReceiveNbl(
-    IN PMS_FILTER   pFilter,
-    IN PUCHAR       Buf,
-    IN ULONG        DataLen
-    )
+static PNET_BUFFER_LIST RedirectWrapBufferAsReceiveNbl(IN PMS_FILTER pFilter, IN PUCHAR Buf, IN ULONG DataLen)
 {
-    PMDL                Mdl;
-    PNET_BUFFER         Nb;
-    PNET_BUFFER_LIST    Nbl;
+    PMDL Mdl;
+    PNET_BUFFER Nb;
+    PNET_BUFFER_LIST Nbl;
 
     Mdl = NdisAllocateMdl(pFilter->FilterHandle, Buf, DataLen);
     if (Mdl == NULL)
@@ -1440,15 +1203,10 @@ RedirectWrapBufferAsReceiveNbl(
     return Nbl;
 }
 
-static
-VOID
-RedirectFixupIpLengthForLocalInject(
-    IN OUT PUCHAR                   PacketBuf,
-    IN     ULONG                    PacketLen,
-    IN     const PARSED_PACKET_INFO *PktInfo
-    )
+static VOID RedirectFixupIpLengthForLocalInject(IN OUT PUCHAR PacketBuf, IN ULONG PacketLen,
+                                                IN const PARSED_PACKET_INFO *PktInfo)
 {
-    PUCHAR  IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
+    PUCHAR IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
 
     if (PktInfo->AddressFamily == REDIRECT_AF_IPV4)
     {
@@ -1461,32 +1219,21 @@ RedirectFixupIpLengthForLocalInject(
     else
     {
         PIPV6_HEADER Ip6 = (PIPV6_HEADER)IpPtr;
-        if (Ip6->PayloadLength == 0 &&
-            PacketLen >= PktInfo->IpHeaderOffset + sizeof(IPV6_HEADER))
+        if (Ip6->PayloadLength == 0 && PacketLen >= PktInfo->IpHeaderOffset + sizeof(IPV6_HEADER))
         {
-            Ip6->PayloadLength = RtlUshortByteSwap(
-                                     (USHORT)(PacketLen - PktInfo->IpHeaderOffset - sizeof(IPV6_HEADER)));
+            Ip6->PayloadLength = RtlUshortByteSwap((USHORT)(PacketLen - PktInfo->IpHeaderOffset - sizeof(IPV6_HEADER)));
         }
     }
 }
 
-static
-BOOLEAN
-RedirectBuildLocalInjectNbls(
-    IN  PMS_FILTER                  pFilter,
-    IN  PUCHAR                      PacketBuf,
-    IN  ULONG                       PacketLen,
-    IN  const PARSED_PACKET_INFO   *PktInfo,
-    IN  ULONG                       LsoMss,
-    OUT PNET_BUFFER_LIST           *OutHead,
-    OUT PNET_BUFFER_LIST           *OutTail,
-    OUT PULONG                      OutCount,
-    OUT PBOOLEAN                    PacketBufConsumed
-    )
+static BOOLEAN RedirectBuildLocalInjectNbls(IN PMS_FILTER pFilter, IN PUCHAR PacketBuf, IN ULONG PacketLen,
+                                            IN const PARSED_PACKET_INFO *PktInfo, IN ULONG LsoMss,
+                                            OUT PNET_BUFFER_LIST *OutHead, OUT PNET_BUFFER_LIST *OutTail,
+                                            OUT PULONG OutCount, OUT PBOOLEAN PacketBufConsumed)
 {
-    PNET_BUFFER_LIST    Head = NULL;
-    PNET_BUFFER_LIST    Tail = NULL;
-    ULONG               Count = 0;
+    PNET_BUFFER_LIST Head = NULL;
+    PNET_BUFFER_LIST Tail = NULL;
+    ULONG Count = 0;
 
     *OutHead = NULL;
     *OutTail = NULL;
@@ -1497,27 +1244,26 @@ RedirectBuildLocalInjectNbls(
     if (LsoMss != 0 && PktInfo->Protocol == REDIRECT_PROTO_TCP)
     {
         PTCP_HEADER Tcp = (PTCP_HEADER)(PacketBuf + PktInfo->L4HeaderOffset);
-        ULONG       TcpHdrLen = (ULONG)(Tcp->DataOffsetRes >> 4) * 4;
-        ULONG       HdrTotalLen = PktInfo->L4HeaderOffset + TcpHdrLen;
+        ULONG TcpHdrLen = (ULONG)(Tcp->DataOffsetRes >> 4) * 4;
+        ULONG HdrTotalLen = PktInfo->L4HeaderOffset + TcpHdrLen;
 
         if (TcpHdrLen >= sizeof(TCP_HEADER) && HdrTotalLen <= PacketLen)
         {
-            ULONG   PayloadLen = PacketLen - HdrTotalLen;
-            ULONG   EffectiveMss = LsoMss;
+            ULONG PayloadLen = PacketLen - HdrTotalLen;
+            ULONG EffectiveMss = LsoMss;
 
             if (EffectiveMss == 0)
             {
-                EffectiveMss = (PktInfo->AddressFamily == REDIRECT_AF_IPV6)
-                                   ? REDIRECT_DEFAULT_MSS_V6
-                                   : REDIRECT_DEFAULT_MSS_V4;
+                EffectiveMss =
+                    (PktInfo->AddressFamily == REDIRECT_AF_IPV6) ? REDIRECT_DEFAULT_MSS_V6 : REDIRECT_DEFAULT_MSS_V4;
             }
 
             if (PayloadLen > EffectiveMss)
             {
-                ULONG   BaseSeq = RtlUlongByteSwap(Tcp->SeqNum);
-                USHORT  BaseIpId = 0;
-                ULONG   Offset = 0;
-                USHORT  SegIdx = 0;
+                ULONG BaseSeq = RtlUlongByteSwap(Tcp->SeqNum);
+                USHORT BaseIpId = 0;
+                ULONG Offset = 0;
+                USHORT SegIdx = 0;
 
                 if (PktInfo->AddressFamily == REDIRECT_AF_IPV4)
                 {
@@ -1527,12 +1273,12 @@ RedirectBuildLocalInjectNbls(
 
                 while (Offset < PayloadLen)
                 {
-                    ULONG               SegPayload = PayloadLen - Offset;
-                    ULONG               SegLen;
-                    PUCHAR              SegBuf;
-                    PTCP_HEADER         SegTcp;
-                    PARSED_PACKET_INFO  SegInfo;
-                    PNET_BUFFER_LIST    SegNbl;
+                    ULONG SegPayload = PayloadLen - Offset;
+                    ULONG SegLen;
+                    PUCHAR SegBuf;
+                    PTCP_HEADER SegTcp;
+                    PARSED_PACKET_INFO SegInfo;
+                    PNET_BUFFER_LIST SegNbl;
 
                     if (SegPayload > EffectiveMss)
                     {
@@ -1540,11 +1286,8 @@ RedirectBuildLocalInjectNbls(
                     }
 
                     SegLen = HdrTotalLen + SegPayload;
-                    SegBuf = (PUCHAR)NdisAllocateMemoryWithTagPriority(
-                                         pFilter->FilterHandle,
-                                         SegLen,
-                                         FILTER_ALLOC_TAG,
-                                         NormalPoolPriority);
+                    SegBuf = (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, SegLen, FILTER_ALLOC_TAG,
+                                                                       NormalPoolPriority);
                     if (SegBuf == NULL)
                     {
                         goto FailCleanup;
@@ -1573,8 +1316,8 @@ RedirectBuildLocalInjectNbls(
                     else
                     {
                         PIPV6_HEADER SegIp6 = (PIPV6_HEADER)(SegBuf + PktInfo->IpHeaderOffset);
-                        SegIp6->PayloadLength = RtlUshortByteSwap(
-                                                    (USHORT)(SegLen - PktInfo->IpHeaderOffset - sizeof(IPV6_HEADER)));
+                        SegIp6->PayloadLength =
+                            RtlUshortByteSwap((USHORT)(SegLen - PktInfo->IpHeaderOffset - sizeof(IPV6_HEADER)));
                     }
 
                     SegInfo = *PktInfo;
@@ -1607,7 +1350,7 @@ RedirectBuildLocalInjectNbls(
                 *OutHead = Head;
                 *OutTail = Tail;
                 *OutCount = Count;
-                *PacketBufConsumed = FALSE; // Caller frees original large PacketBuf
+                *PacketBufConsumed = FALSE;  // Caller frees original large PacketBuf
                 return TRUE;
             }
         }
@@ -1615,8 +1358,8 @@ RedirectBuildLocalInjectNbls(
 
     // Standard single-packet receive injection
     {
-        PARSED_PACKET_INFO  FixedInfo = *PktInfo;
-        PNET_BUFFER_LIST    SingleNbl;
+        PARSED_PACKET_INFO FixedInfo = *PktInfo;
+        PNET_BUFFER_LIST SingleNbl;
 
         RedirectFixupIpLengthForLocalInject(PacketBuf, PacketLen, PktInfo);
         if (FixedInfo.IpPayloadL4Len == 0 && PacketLen > FixedInfo.L4HeaderOffset)
@@ -1635,7 +1378,7 @@ RedirectBuildLocalInjectNbls(
         *OutHead = SingleNbl;
         *OutTail = SingleNbl;
         *OutCount = 1;
-        *PacketBufConsumed = TRUE; // PacketBuf is now owned by SingleNbl
+        *PacketBufConsumed = TRUE;  // PacketBuf is now owned by SingleNbl
         return TRUE;
     }
 
@@ -1650,15 +1393,8 @@ FailCleanup:
     return FALSE;
 }
 
-static
-VOID
-RedirectEnqueueInjectNbls(
-    IN PMS_FILTER       pFilter,
-    IN PNET_BUFFER_LIST Head,
-    IN PNET_BUFFER_LIST Tail,
-    IN ULONG            Count,
-    IN BOOLEAN          DispatchLevel
-    )
+static VOID RedirectEnqueueInjectNbls(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST Head, IN PNET_BUFFER_LIST Tail,
+                                      IN ULONG Count, IN BOOLEAN DispatchLevel)
 {
     if (Head == NULL || Count == 0)
     {
@@ -1685,19 +1421,14 @@ RedirectEnqueueInjectNbls(
     KeInsertQueueDpc(&pFilter->InjectDpc, NULL, NULL);
 }
 
-VOID
-RedirectInjectDpcRoutine(
-    IN PKDPC    Dpc,
-    IN PVOID    DeferredContext,
-    IN PVOID    SystemArgument1,
-    IN PVOID    SystemArgument2
-    )
+VOID RedirectInjectDpcRoutine(IN PKDPC Dpc, IN PVOID DeferredContext, IN PVOID SystemArgument1,
+                              IN PVOID SystemArgument2)
 {
-    PMS_FILTER          pFilter = (PMS_FILTER)DeferredContext;
-    BOOLEAN             bTrue = TRUE;
-    PNET_BUFFER_LIST    BatchHead;
-    ULONG               BatchCount;
-    BOOLEAN             IsRunning;
+    PMS_FILTER pFilter = (PMS_FILTER)DeferredContext;
+    BOOLEAN bTrue = TRUE;
+    PNET_BUFFER_LIST BatchHead;
+    ULONG BatchCount;
+    BOOLEAN IsRunning;
 
     UNREFERENCED_PARAMETER(Dpc);
     UNREFERENCED_PARAMETER(SystemArgument1);
@@ -1724,12 +1455,8 @@ RedirectInjectDpcRoutine(
 
         if (IsRunning)
         {
-            NdisFIndicateReceiveNetBufferLists(
-                pFilter->FilterHandle,
-                BatchHead,
-                NDIS_DEFAULT_PORT_NUMBER,
-                BatchCount,
-                NDIS_RECEIVE_FLAGS_DISPATCH_LEVEL);
+            NdisFIndicateReceiveNetBufferLists(pFilter->FilterHandle, BatchHead, NDIS_DEFAULT_PORT_NUMBER, BatchCount,
+                                               NDIS_RECEIVE_FLAGS_DISPATCH_LEVEL);
         }
         else
         {
@@ -1746,20 +1473,13 @@ RedirectInjectDpcRoutine(
     }
 }
 
-static
-VOID
-RedirectRewriteLocalPacketHeaders(
-    IN OUT PUCHAR                   PacketBuf,
-    IN     const PARSED_PACKET_INFO *PktInfo,
-    IN     const REDIRECT_IP_ADDR   *NewSrcIp,
-    IN     const REDIRECT_IP_ADDR   *NewDstIp,
-    IN     USHORT                   NewSrcPort,
-    IN     USHORT                   NewDstPort
-    )
+static VOID RedirectRewriteLocalPacketHeaders(IN OUT PUCHAR PacketBuf, IN const PARSED_PACKET_INFO *PktInfo,
+                                              IN const REDIRECT_IP_ADDR *NewSrcIp, IN const REDIRECT_IP_ADDR *NewDstIp,
+                                              IN USHORT NewSrcPort, IN USHORT NewDstPort)
 {
     PETH_HEADER Eth = (PETH_HEADER)PacketBuf;
-    PUCHAR      IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
-    PUCHAR      L4Ptr = PacketBuf + PktInfo->L4HeaderOffset;
+    PUCHAR IpPtr = PacketBuf + PktInfo->IpHeaderOffset;
+    PUCHAR L4Ptr = PacketBuf + PktInfo->L4HeaderOffset;
 
     // Swap Src/Dst MAC so the packet is addressed to this local NIC
     NdisMoveMemory(Eth->DstMac, PktInfo->SrcMac, ETH_ADDR_LEN);
@@ -1795,10 +1515,7 @@ RedirectRewriteLocalPacketHeaders(
 //
 // Public lifecycle APIs
 //
-VOID
-RedirectGlobalInit(
-    VOID
-    )
+VOID RedirectGlobalInit(VOID)
 {
     ULONG i;
 
@@ -1818,10 +1535,7 @@ RedirectGlobalInit(
     gRedirectInitialized = TRUE;
 }
 
-VOID
-RedirectGlobalCleanup(
-    VOID
-    )
+VOID RedirectGlobalCleanup(VOID)
 {
     if (!gRedirectInitialized)
     {
@@ -1834,12 +1548,10 @@ RedirectGlobalCleanup(
 }
 
 NDIS_STATUS
-RedirectAttachFilter(
-    IN PMS_FILTER   pFilter
-    )
+RedirectAttachFilter(IN PMS_FILTER pFilter)
 {
     NET_BUFFER_LIST_POOL_PARAMETERS NblPoolParams;
-    NET_BUFFER_POOL_PARAMETERS      NbPoolParams;
+    NET_BUFFER_POOL_PARAMETERS NbPoolParams;
 
     NdisZeroMemory(&NblPoolParams, sizeof(NblPoolParams));
     NblPoolParams.Header.Type = NDIS_OBJECT_TYPE_DEFAULT;
@@ -1851,9 +1563,7 @@ RedirectAttachFilter(
     NblPoolParams.PoolTag = FILTER_ALLOC_TAG;
     NblPoolParams.DataSize = 0;
 
-    pFilter->RedirectNblPool = NdisAllocateNetBufferListPool(
-                                   pFilter->FilterHandle,
-                                   &NblPoolParams);
+    pFilter->RedirectNblPool = NdisAllocateNetBufferListPool(pFilter->FilterHandle, &NblPoolParams);
     if (pFilter->RedirectNblPool == NULL)
     {
         return NDIS_STATUS_RESOURCES;
@@ -1866,9 +1576,7 @@ RedirectAttachFilter(
     NbPoolParams.PoolTag = FILTER_ALLOC_TAG;
     NbPoolParams.DataSize = 0;
 
-    pFilter->RedirectNbPool = NdisAllocateNetBufferPool(
-                                  pFilter->FilterHandle,
-                                  &NbPoolParams);
+    pFilter->RedirectNbPool = NdisAllocateNetBufferPool(pFilter->FilterHandle, &NbPoolParams);
     if (pFilter->RedirectNbPool == NULL)
     {
         NdisFreeNetBufferListPool(pFilter->RedirectNblPool);
@@ -1887,13 +1595,10 @@ RedirectAttachFilter(
     return NDIS_STATUS_SUCCESS;
 }
 
-VOID
-RedirectPauseFilter(
-    IN PMS_FILTER   pFilter
-    )
+VOID RedirectPauseFilter(IN PMS_FILTER pFilter)
 {
-    BOOLEAN             bFalse = FALSE;
-    PNET_BUFFER_LIST    Curr;
+    BOOLEAN bFalse = FALSE;
+    PNET_BUFFER_LIST Curr;
 
     // Ensure all queued/running inject DPCs have finished
     KeFlushQueuedDpcs();
@@ -1922,10 +1627,7 @@ RedirectPauseFilter(
     }
 }
 
-VOID
-RedirectDetachFilter(
-    IN PMS_FILTER   pFilter
-    )
+VOID RedirectDetachFilter(IN PMS_FILTER pFilter)
 {
     if (pFilter->RedirectNbPool != NULL)
     {
@@ -1945,23 +1647,19 @@ RedirectDetachFilter(
 // Public control-plane APIs
 //
 NTSTATUS
-RedirectAddRule(
-    IN OUT PREDIRECT_RULE   Rule
-    )
+RedirectAddRule(IN OUT PREDIRECT_RULE Rule)
 {
-    LOCK_STATE      LockState;
-    REDIRECT_RULE   Normalized;
-    ULONG           i;
-    NTSTATUS        Status = STATUS_SUCCESS;
+    LOCK_STATE LockState;
+    REDIRECT_RULE Normalized;
+    ULONG i;
+    NTSTATUS Status = STATUS_SUCCESS;
 
-    if (Rule->AddressFamily != REDIRECT_AF_IPV4 &&
-        Rule->AddressFamily != REDIRECT_AF_IPV6)
+    if (Rule->AddressFamily != REDIRECT_AF_IPV4 && Rule->AddressFamily != REDIRECT_AF_IPV6)
     {
         return STATUS_INVALID_PARAMETER;
     }
 
-    if (Rule->Protocol != REDIRECT_PROTO_ANY &&
-        Rule->Protocol != REDIRECT_PROTO_TCP &&
+    if (Rule->Protocol != REDIRECT_PROTO_ANY && Rule->Protocol != REDIRECT_PROTO_TCP &&
         Rule->Protocol != REDIRECT_PROTO_UDP)
     {
         return STATUS_INVALID_PARAMETER;
@@ -2025,13 +1723,11 @@ RedirectAddRule(
 }
 
 NTSTATUS
-RedirectDeleteRule(
-    IN ULONG    RuleId
-    )
+RedirectDeleteRule(IN ULONG RuleId)
 {
-    LOCK_STATE  LockState;
-    ULONG       i;
-    BOOLEAN     Found = FALSE;
+    LOCK_STATE LockState;
+    ULONG i;
+    BOOLEAN Found = FALSE;
 
     if (RuleId == 0)
     {
@@ -2046,10 +1742,7 @@ RedirectDeleteRule(
         {
             if (i + 1 < gRuleCount)
             {
-                NdisMoveMemory(
-                    &gRules[i],
-                    &gRules[i + 1],
-                    (gRuleCount - i - 1) * sizeof(REDIRECT_RULE));
+                NdisMoveMemory(&gRules[i], &gRules[i + 1], (gRuleCount - i - 1) * sizeof(REDIRECT_RULE));
             }
             gRuleCount--;
             Found = TRUE;
@@ -2068,12 +1761,9 @@ RedirectDeleteRule(
     return STATUS_SUCCESS;
 }
 
-VOID
-RedirectClearRules(
-    VOID
-    )
+VOID RedirectClearRules(VOID)
 {
-    LOCK_STATE  LockState;
+    LOCK_STATE LockState;
 
     NdisAcquireReadWriteLock(&gRuleLock, TRUE, &LockState);
     gRuleCount = 0;
@@ -2083,15 +1773,11 @@ RedirectClearRules(
 }
 
 NTSTATUS
-RedirectListRules(
-    OUT PREDIRECT_RULE  Buffer,
-    IN  ULONG           BufferLength,
-    OUT PULONG          BytesRequired
-    )
+RedirectListRules(OUT PREDIRECT_RULE Buffer, IN ULONG BufferLength, OUT PULONG BytesRequired)
 {
-    LOCK_STATE  LockState;
-    ULONG       Needed;
-    NTSTATUS    Status;
+    LOCK_STATE LockState;
+    ULONG Needed;
+    NTSTATUS Status;
 
     NdisAcquireReadWriteLock(&gRuleLock, FALSE, &LockState);
 
@@ -2119,10 +1805,7 @@ RedirectListRules(
 //
 // Public data-plane APIs
 //
-VOID
-RedirectFreeClonedNbl(
-    IN PNET_BUFFER_LIST ClonedNbl
-    )
+VOID RedirectFreeClonedNbl(IN PNET_BUFFER_LIST ClonedNbl)
 {
     PNET_BUFFER CurrNb;
     PNET_BUFFER NextNb;
@@ -2130,8 +1813,8 @@ RedirectFreeClonedNbl(
     CurrNb = NET_BUFFER_LIST_FIRST_NB(ClonedNbl);
     while (CurrNb != NULL)
     {
-        PMDL    Mdl;
-        PVOID   Buf;
+        PMDL Mdl;
+        PVOID Buf;
 
         NextNb = NET_BUFFER_NEXT_NB(CurrNb);
         Mdl = NET_BUFFER_FIRST_MDL(CurrNb);
@@ -2152,47 +1835,37 @@ RedirectFreeClonedNbl(
     NdisFreeNetBufferList(ClonedNbl);
 }
 
-static
-REDIRECT_SEND_ACTION
-RedirectProcessLocalLoopbackSendNbl(
-    IN PMS_FILTER       pFilter,
-    IN PNET_BUFFER_LIST OrigNbl,
-    IN BOOLEAN          DispatchLevel
-    )
+static REDIRECT_SEND_ACTION RedirectProcessLocalLoopbackSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl,
+                                                                IN BOOLEAN DispatchLevel)
 {
-    PNET_BUFFER         OrigNb;
-    PNET_BUFFER_LIST    InjectHead = NULL;
-    PNET_BUFFER_LIST    InjectTail = NULL;
-    ULONG               InjectCount = 0;
-    ULONG               LsoMss = RedirectGetLsoMss(OrigNbl);
+    PNET_BUFFER OrigNb;
+    PNET_BUFFER_LIST InjectHead = NULL;
+    PNET_BUFFER_LIST InjectTail = NULL;
+    ULONG InjectCount = 0;
+    ULONG LsoMss = RedirectGetLsoMss(OrigNbl);
 
-    for (OrigNb = NET_BUFFER_LIST_FIRST_NB(OrigNbl);
-         OrigNb != NULL;
-         OrigNb = NET_BUFFER_NEXT_NB(OrigNb))
+    for (OrigNb = NET_BUFFER_LIST_FIRST_NB(OrigNbl); OrigNb != NULL; OrigNb = NET_BUFFER_NEXT_NB(OrigNb))
     {
-        ULONG               DataLen = NET_BUFFER_DATA_LENGTH(OrigNb);
-        PUCHAR              Buf;
-        PARSED_PACKET_INFO  PktInfo;
-        REDIRECT_IP_ADDR    OrigDstIp;
-        REDIRECT_IP_ADDR    ClientIp;
-        USHORT              OrigDstPort = 0;
-        REDIRECT_RULE       Rule;
-        PNET_BUFFER_LIST    NbHead = NULL;
-        PNET_BUFFER_LIST    NbTail = NULL;
-        ULONG               NbCount = 0;
-        BOOLEAN             BufConsumed = FALSE;
-        BOOLEAN             Handled = FALSE;
+        ULONG DataLen = NET_BUFFER_DATA_LENGTH(OrigNb);
+        PUCHAR Buf;
+        PARSED_PACKET_INFO PktInfo;
+        REDIRECT_IP_ADDR OrigDstIp;
+        REDIRECT_IP_ADDR ClientIp;
+        USHORT OrigDstPort = 0;
+        REDIRECT_RULE Rule;
+        PNET_BUFFER_LIST NbHead = NULL;
+        PNET_BUFFER_LIST NbTail = NULL;
+        ULONG NbCount = 0;
+        BOOLEAN BufConsumed = FALSE;
+        BOOLEAN Handled = FALSE;
 
         if (DataLen == 0)
         {
             goto FailCleanup;
         }
 
-        Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(
-                          pFilter->FilterHandle,
-                          DataLen,
-                          FILTER_ALLOC_TAG,
-                          NormalPoolPriority);
+        Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, DataLen, FILTER_ALLOC_TAG,
+                                                        NormalPoolPriority);
         if (Buf == NULL)
         {
             goto FailCleanup;
@@ -2207,37 +1880,20 @@ RedirectProcessLocalLoopbackSendNbl(
         if (RedirectParsePacketHeaders(Buf, DataLen, &PktInfo))
         {
             // 1. Check local server reply first (Server -> Client)
-            if (RedirectLookupLocalReplySession(
-                    &PktInfo,
-                    DispatchLevel,
-                    &OrigDstIp,
-                    &OrigDstPort,
-                    &ClientIp))
+            if (RedirectLookupLocalReplySession(&PktInfo, DispatchLevel, &OrigDstIp, &OrigDstPort, &ClientIp))
             {
-                RedirectRewriteLocalPacketHeaders(
-                    Buf,
-                    &PktInfo,
-                    &OrigDstIp,
-                    &ClientIp,
-                    OrigDstPort,
-                    PktInfo.DstPort);
+                RedirectRewriteLocalPacketHeaders(Buf, &PktInfo, &OrigDstIp, &ClientIp, OrigDstPort, PktInfo.DstPort);
                 Handled = TRUE;
             }
             // 2. Check client outbound matching local rule (Client -> Server)
-            else if (RedirectMatchOutboundRule(&PktInfo, &Rule) &&
-                     RedirectIsLocalRuleForPacket(&Rule, &PktInfo))
+            else if (RedirectMatchOutboundRule(&PktInfo, &Rule) && RedirectIsLocalRuleForPacket(&Rule, &PktInfo))
             {
                 USHORT EffectiveNewPort = (Rule.NewPort != 0) ? Rule.NewPort : PktInfo.DstPort;
 
                 RedirectUpsertLocalSession(&PktInfo, &Rule, EffectiveNewPort, DispatchLevel);
 
-                RedirectRewriteLocalPacketHeaders(
-                    Buf,
-                    &PktInfo,
-                    &PktInfo.DstIp,
-                    &Rule.NewIp,
-                    PktInfo.SrcPort,
-                    EffectiveNewPort);
+                RedirectRewriteLocalPacketHeaders(Buf, &PktInfo, &PktInfo.DstIp, &Rule.NewIp, PktInfo.SrcPort,
+                                                  EffectiveNewPort);
                 Handled = TRUE;
             }
         }
@@ -2248,16 +1904,8 @@ RedirectProcessLocalLoopbackSendNbl(
             continue;
         }
 
-        if (!RedirectBuildLocalInjectNbls(
-                 pFilter,
-                 Buf,
-                 DataLen,
-                 &PktInfo,
-                 LsoMss,
-                 &NbHead,
-                 &NbTail,
-                 &NbCount,
-                 &BufConsumed))
+        if (!RedirectBuildLocalInjectNbls(pFilter, Buf, DataLen, &PktInfo, LsoMss, &NbHead, &NbTail, &NbCount,
+                                          &BufConsumed))
         {
             NdisFreeMemory(Buf, 0, 0);
             goto FailCleanup;
@@ -2299,53 +1947,40 @@ FailCleanup:
 }
 
 REDIRECT_SEND_ACTION
-RedirectProcessSendNbl(
-    IN  PMS_FILTER          pFilter,
-    IN  PNET_BUFFER_LIST    OrigNbl,
-    IN  BOOLEAN             DispatchLevel,
-    OUT PNET_BUFFER_LIST   *OutNbl
-    )
+RedirectProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BOOLEAN DispatchLevel,
+                       OUT PNET_BUFFER_LIST *OutNbl)
 {
-    PNET_BUFFER         OrigNb;
-    PARSED_PACKET_INFO  PktInfo;
-    REDIRECT_RULE       Rule;
-    REDIRECT_IP_ADDR    TmpOrigIp;
-    REDIRECT_IP_ADDR    TmpClientIp;
-    USHORT              TmpPort;
-    BOOLEAN             AnyExternalMatch = FALSE;
-    BOOLEAN             AnyLocalMatch = FALSE;
-    PNET_BUFFER_LIST    CloneNbl = NULL;
-    PNET_BUFFER         FirstCloneNb = NULL;
-    PNET_BUFFER         LastCloneNb = NULL;
-    BOOLEAN             IsLso;
-    BOOLEAN             HadTxCsumOffload;
+    PNET_BUFFER OrigNb;
+    PARSED_PACKET_INFO PktInfo;
+    REDIRECT_RULE Rule;
+    REDIRECT_IP_ADDR TmpOrigIp;
+    REDIRECT_IP_ADDR TmpClientIp;
+    USHORT TmpPort;
+    BOOLEAN AnyExternalMatch = FALSE;
+    BOOLEAN AnyLocalMatch = FALSE;
+    PNET_BUFFER_LIST CloneNbl = NULL;
+    PNET_BUFFER FirstCloneNb = NULL;
+    PNET_BUFFER LastCloneNb = NULL;
+    BOOLEAN IsLso;
+    BOOLEAN HadTxCsumOffload;
     NDIS_TCP_IP_CHECKSUM_NET_BUFFER_LIST_INFO TxCsum;
 
     *OutNbl = OrigNbl;
 
-    if ((gRuleCount == 0 && gSessionCount == 0) ||
-        pFilter->RedirectNblPool == NULL ||
-        pFilter->RedirectNbPool == NULL)
+    if ((gRuleCount == 0 && gSessionCount == 0) || pFilter->RedirectNblPool == NULL || pFilter->RedirectNbPool == NULL)
     {
         return RedirectSendPassthrough;
     }
 
     // Fast path: inspect NBs to classify as passthrough, local loopback, or external DNAT
-    for (OrigNb = NET_BUFFER_LIST_FIRST_NB(OrigNbl);
-         OrigNb != NULL;
-         OrigNb = NET_BUFFER_NEXT_NB(OrigNb))
+    for (OrigNb = NET_BUFFER_LIST_FIRST_NB(OrigNbl); OrigNb != NULL; OrigNb = NET_BUFFER_NEXT_NB(OrigNb))
     {
         if (!RedirectPeekNbHeaders(OrigNb, &PktInfo))
         {
             continue;
         }
 
-        if (RedirectLookupLocalReplySession(
-                &PktInfo,
-                DispatchLevel,
-                &TmpOrigIp,
-                &TmpPort,
-                &TmpClientIp))
+        if (RedirectLookupLocalReplySession(&PktInfo, DispatchLevel, &TmpOrigIp, &TmpPort, &TmpClientIp))
         {
             AnyLocalMatch = TRUE;
             break;
@@ -2391,13 +2026,11 @@ RedirectProcessSendNbl(
         NET_BUFFER_LIST_INFO(CloneNbl, TcpIpChecksumNetBufferListInfo) = NULL;
     }
 
-    for (OrigNb = NET_BUFFER_LIST_FIRST_NB(OrigNbl);
-         OrigNb != NULL;
-         OrigNb = NET_BUFFER_NEXT_NB(OrigNb))
+    for (OrigNb = NET_BUFFER_LIST_FIRST_NB(OrigNbl); OrigNb != NULL; OrigNb = NET_BUFFER_NEXT_NB(OrigNb))
     {
-        ULONG       DataLen = NET_BUFFER_DATA_LENGTH(OrigNb);
-        PUCHAR      Buf = NULL;
-        PMDL        Mdl = NULL;
+        ULONG DataLen = NET_BUFFER_DATA_LENGTH(OrigNb);
+        PUCHAR Buf = NULL;
+        PMDL Mdl = NULL;
         PNET_BUFFER CloneNb = NULL;
 
         if (DataLen == 0)
@@ -2405,11 +2038,8 @@ RedirectProcessSendNbl(
             goto FailCleanup;
         }
 
-        Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(
-                          pFilter->FilterHandle,
-                          DataLen,
-                          FILTER_ALLOC_TAG,
-                          NormalPoolPriority);
+        Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, DataLen, FILTER_ALLOC_TAG,
+                                                        NormalPoolPriority);
         if (Buf == NULL)
         {
             goto FailCleanup;
@@ -2425,14 +2055,7 @@ RedirectProcessSendNbl(
         {
             if (RedirectMatchOutboundRule(&PktInfo, &Rule))
             {
-                RedirectApplyOutboundRewrite(
-                    Buf,
-                    DataLen,
-                    &PktInfo,
-                    &Rule,
-                    IsLso,
-                    HadTxCsumOffload,
-                    DispatchLevel);
+                RedirectApplyOutboundRewrite(Buf, DataLen, &PktInfo, &Rule, IsLso, HadTxCsumOffload, DispatchLevel);
             }
             else if (!IsLso && HadTxCsumOffload)
             {
@@ -2481,24 +2104,20 @@ FailCleanup:
 }
 
 NDIS_STATUS
-RedirectProcessReceiveNbl(
-    IN  PMS_FILTER          pFilter,
-    IN  PNET_BUFFER_LIST    OrigNbl,
-    IN  BOOLEAN             DispatchLevel,
-    OUT PNET_BUFFER_LIST   *ClonedNbl
-    )
+RedirectProcessReceiveNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BOOLEAN DispatchLevel,
+                          OUT PNET_BUFFER_LIST *ClonedNbl)
 {
-    PNET_BUFFER         OrigNb;
-    PARSED_PACKET_INFO  PktInfo;
-    REDIRECT_IP_ADDR    OrigSrcIp;
-    USHORT              OrigSrcPort = 0;
-    UCHAR               OrigSrcMac[ETH_ADDR_LEN];
-    BOOLEAN             RestoreSrcMac = FALSE;
-    ULONG               DataLen;
-    PUCHAR              Buf = NULL;
-    PNET_BUFFER_LIST    NewNbl = NULL;
+    PNET_BUFFER OrigNb;
+    PARSED_PACKET_INFO PktInfo;
+    REDIRECT_IP_ADDR OrigSrcIp;
+    USHORT OrigSrcPort = 0;
+    UCHAR OrigSrcMac[ETH_ADDR_LEN];
+    BOOLEAN RestoreSrcMac = FALSE;
+    ULONG DataLen;
+    PUCHAR Buf = NULL;
+    PNET_BUFFER_LIST NewNbl = NULL;
     NDIS_TCP_IP_CHECKSUM_NET_BUFFER_LIST_INFO RxCsum;
-    BOOLEAN             RxCsumFailed;
+    BOOLEAN RxCsumFailed;
 
     *ClonedNbl = NULL;
 
@@ -2518,13 +2137,7 @@ RedirectProcessReceiveNbl(
         return NDIS_STATUS_SUCCESS;
     }
 
-    if (!RedirectLookupExternalSession(
-             &PktInfo,
-             DispatchLevel,
-             &OrigSrcIp,
-             &OrigSrcPort,
-             OrigSrcMac,
-             &RestoreSrcMac))
+    if (!RedirectLookupExternalSession(&PktInfo, DispatchLevel, &OrigSrcIp, &OrigSrcPort, OrigSrcMac, &RestoreSrcMac))
     {
         return NDIS_STATUS_SUCCESS;
     }
@@ -2535,11 +2148,8 @@ RedirectProcessReceiveNbl(
         return NDIS_STATUS_SUCCESS;
     }
 
-    Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(
-                      pFilter->FilterHandle,
-                      DataLen,
-                      FILTER_ALLOC_TAG,
-                      NormalPoolPriority);
+    Buf =
+        (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, DataLen, FILTER_ALLOC_TAG, NormalPoolPriority);
     if (Buf == NULL)
     {
         return NDIS_STATUS_RESOURCES;
@@ -2552,21 +2162,15 @@ RedirectProcessReceiveNbl(
     }
 
     RxCsum.Value = NET_BUFFER_LIST_INFO(OrigNbl, TcpIpChecksumNetBufferListInfo);
-    RxCsumFailed = (RxCsum.Receive.IpChecksumFailed ||
-                    RxCsum.Receive.TcpChecksumFailed ||
-                    RxCsum.Receive.UdpChecksumFailed) ? TRUE : FALSE;
+    RxCsumFailed =
+        (RxCsum.Receive.IpChecksumFailed || RxCsum.Receive.TcpChecksumFailed || RxCsum.Receive.UdpChecksumFailed)
+            ? TRUE
+            : FALSE;
 
     if (RedirectParsePacketHeaders(Buf, DataLen, &PktInfo))
     {
-        RedirectApplyInboundRestore(
-            Buf,
-            DataLen,
-            &PktInfo,
-            &OrigSrcIp,
-            OrigSrcPort,
-            OrigSrcMac,
-            RestoreSrcMac,
-            RxCsumFailed);
+        RedirectApplyInboundRestore(Buf, DataLen, &PktInfo, &OrigSrcIp, OrigSrcPort, OrigSrcMac, RestoreSrcMac,
+                                    RxCsumFailed);
     }
 
     NewNbl = RedirectWrapBufferAsReceiveNbl(pFilter, Buf, DataLen);
@@ -2587,26 +2191,19 @@ RedirectProcessReceiveNbl(
 }
 
 BOOLEAN
-RedirectInjectLocalPacket(
-    IN PMS_FILTER       pFilter,
-    IN const UCHAR     *PacketData,
-    IN ULONG            PacketLen,
-    IN BOOLEAN          DispatchLevel
-    )
+RedirectInjectLocalPacket(IN PMS_FILTER pFilter, IN const UCHAR *PacketData, IN ULONG PacketLen,
+                          IN BOOLEAN DispatchLevel)
 {
-    PUCHAR              Buf;
-    PNET_BUFFER_LIST    Nbl;
+    PUCHAR Buf;
+    PNET_BUFFER_LIST Nbl;
 
     if (pFilter == NULL || PacketData == NULL || PacketLen == 0)
     {
         return FALSE;
     }
 
-    Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(
-                      pFilter->FilterHandle,
-                      PacketLen,
-                      FILTER_ALLOC_TAG,
-                      NormalPoolPriority);
+    Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, PacketLen, FILTER_ALLOC_TAG,
+                                                    NormalPoolPriority);
     if (Buf == NULL)
     {
         return FALSE;
