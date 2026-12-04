@@ -401,43 +401,6 @@ static BOOLEAN DnsMatchRule(IN const CHAR *QueryDomain, IN ULONG QueryLen, OUT P
 //
 // Packet parsing helpers
 //
-static BOOLEAN DnsCopyNbToBuffer(IN PNET_BUFFER Nb, OUT PUCHAR DstBuf, IN ULONG DataLen)
-{
-    PMDL Mdl = NET_BUFFER_CURRENT_MDL(Nb);
-    ULONG MdlOffset = NET_BUFFER_CURRENT_MDL_OFFSET(Nb);
-    ULONG Remaining = DataLen;
-    ULONG DstPos = 0;
-
-    while (Remaining > 0 && Mdl != NULL)
-    {
-        PUCHAR SrcVa = (PUCHAR)MmGetSystemAddressForMdlSafe(Mdl, NormalPagePriority);
-        ULONG MdlLen = MmGetMdlByteCount(Mdl);
-        ULONG Avail;
-        ULONG ToCopy;
-
-        if (SrcVa == NULL)
-        {
-            return FALSE;
-        }
-        if (MdlOffset >= MdlLen)
-        {
-            MdlOffset -= MdlLen;
-            Mdl = Mdl->Next;
-            continue;
-        }
-
-        Avail = MdlLen - MdlOffset;
-        ToCopy = (Remaining < Avail) ? Remaining : Avail;
-        NdisMoveMemory(DstBuf + DstPos, SrcVa + MdlOffset, ToCopy);
-        DstPos += ToCopy;
-        Remaining -= ToCopy;
-        MdlOffset = 0;
-        Mdl = Mdl->Next;
-    }
-
-    return (Remaining == 0) ? TRUE : FALSE;
-}
-
 static BOOLEAN DnsParseUdp53Headers(IN const UCHAR *Buf, IN ULONG BufLen, OUT PDNS_PARSED_FRAME OutInfo)
 {
     ULONG Offset = 0;
@@ -870,9 +833,11 @@ DnsSpoofProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BO
     ULONG RespDnsLen;
     ULONG RespUdpLen;
     ULONG RespTotalLen;
+    PNET_BUFFER_LIST RespNbl = NULL;
     BOOLEAN Injected = FALSE;
 
-    if (!gDnsSpoofInitialized || gDnsRuleCount == 0 || pFilter == NULL || OrigNbl == NULL)
+    if (!gDnsSpoofInitialized || gDnsRuleCount == 0 || pFilter == NULL || OrigNbl == NULL ||
+        !NblInjectorIsReady(&pFilter->Injector))
     {
         return FALSE;
     }
@@ -916,7 +881,7 @@ DnsSpoofProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BO
         return FALSE;
     }
 
-    if (!DnsCopyNbToBuffer(Nb, QueryBuf, TotalLen))
+    if (!NblCopyNbToBuffer(Nb, QueryBuf, TotalLen))
     {
         goto Exit;
     }
@@ -1072,7 +1037,18 @@ DnsSpoofProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BO
                                            UdpPtr, RespUdpLen);
     }
 
-    Injected = RedirectInjectLocalPacket(pFilter, RespBuf, RespTotalLen, DispatchLevel);
+    RespNbl = NblWrapOwnedBuffer(&pFilter->Injector, RespBuf, RespTotalLen);
+    if (RespNbl == NULL)
+    {
+        goto Exit;
+    }
+    RespBuf = NULL; // Ownership transferred to RespNbl
+
+    Injected = NblInjectReceiveAsync(&pFilter->Injector, RespNbl, DispatchLevel);
+    if (!Injected)
+    {
+        NblFreeDeep(RespNbl);
+    }
 
 Exit:
     if (RespBuf != NULL)

@@ -34,21 +34,6 @@ RedirectGlobalCleanup(
     VOID
     );
 
-NDIS_STATUS
-RedirectAttachFilter(
-    IN PMS_FILTER       pFilter
-    );
-
-VOID
-RedirectPauseFilter(
-    IN PMS_FILTER       pFilter
-    );
-
-VOID
-RedirectDetachFilter(
-    IN PMS_FILTER       pFilter
-    );
-
 //
 // Control plane (IOCTL handlers)
 //
@@ -91,19 +76,6 @@ RedirectProcessReceiveNbl(
     IN  PNET_BUFFER_LIST    OrigNbl,
     IN  BOOLEAN             DispatchLevel,
     OUT PNET_BUFFER_LIST   *ClonedNbl
-    );
-
-VOID
-RedirectFreeClonedNbl(
-    IN PNET_BUFFER_LIST     ClonedNbl
-    );
-
-BOOLEAN
-RedirectInjectLocalPacket(
-    IN PMS_FILTER           pFilter,
-    IN const UCHAR         *PacketData,
-    IN ULONG                PacketLen,
-    IN BOOLEAN              DispatchLevel
     );
 
 #endif // _REDIRECT_H_

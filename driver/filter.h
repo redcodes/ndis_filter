@@ -335,16 +335,7 @@ typedef struct _MS_FILTER
 
     PNDIS_OID_REQUEST               PendingOidRequest;
 
-    NDIS_HANDLE                     RedirectNblPool;
-    NDIS_HANDLE                     RedirectNbPool;
-    LONG                            PendingClonedSends;
-    LONG                            PendingClonedReceives;
-
-    KDPC                            InjectDpc;
-    FILTER_LOCK                     InjectLock;
-    PNET_BUFFER_LIST                InjectHead;
-    PNET_BUFFER_LIST                InjectTail;
-    ULONG                           InjectCount;
+    NBL_INJECTOR                    Injector;
     
 }MS_FILTER, * PMS_FILTER;
 

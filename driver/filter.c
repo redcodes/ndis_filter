@@ -289,10 +289,10 @@ NOTE: Called at PASSIVE_LEVEL
         pFilter->FilterHandle = NdisFilterHandle;
         FILTER_INIT_LOCK(&pFilter->Lock);
 
-        Status = RedirectAttachFilter(pFilter);
+        Status = NblInjectorInit(&pFilter->Injector, NdisFilterHandle, FILTER_ALLOC_TAG);
         if (Status != NDIS_STATUS_SUCCESS)
         {
-            DEBUGP(DL_WARN, ("MSFilter: Failed to initialize redirect pools.\n"));
+            DEBUGP(DL_WARN, ("MSFilter: Failed to initialize NBL injector.\n"));
             break;
         }
 
@@ -321,7 +321,7 @@ NOTE: Called at PASSIVE_LEVEL
     {
         if (pFilter != NULL)
         {
-            RedirectDetachFilter(pFilter);
+            NblInjectorDestroy(&pFilter->Injector);
             FILTER_FREE_LOCK(&pFilter->Lock);
             FILTER_FREE_MEM(pFilter);
         }
@@ -374,7 +374,7 @@ NOTE: when the filter is in pause state, it can still process requests, complete
     pFilter->State = FilterPausing;
     FILTER_RELEASE_LOCK(&pFilter->Lock, bFalse);
 
-    RedirectPauseFilter(pFilter);
+    NblInjectorPauseAndDrain(&pFilter->Injector);
 
     Status = NDIS_STATUS_SUCCESS;
 
@@ -514,11 +514,13 @@ NOTE: called at PASSIVE_LEVEL
     // If it get preempted, it doesn't matter
     //
     pFilter->State = FilterRunning;  // when successful
+    NblInjectorSetRunning(&pFilter->Injector, TRUE);
 
     Status = NDIS_STATUS_SUCCESS;
 
     if (Status != NDIS_STATUS_SUCCESS)
     {
+        NblInjectorSetRunning(&pFilter->Injector, FALSE);
         pFilter->State = FilterPaused;
     }
 
@@ -572,7 +574,7 @@ NOTE: Called at PASSIVE_LEVEL and the filter is in paused state
     RemoveEntryList(&pFilter->FilterModuleLink);
     FILTER_RELEASE_LOCK(&FilterListLock, bFalse);
 
-    RedirectDetachFilter(pFilter);
+    NblInjectorDestroy(&pFilter->Injector);
     FILTER_FREE_LOCK(&pFilter->Lock);
 
     //
@@ -979,50 +981,14 @@ Return Value:
     PMS_FILTER pFilter = (PMS_FILTER)FilterModuleContext;
     ULONG NumOfSendCompletes = 0;
     BOOLEAN DispatchLevel;
-    PNET_BUFFER_LIST CurrNbl;
-    PNET_BUFFER_LIST NextNbl;
-    PNET_BUFFER_LIST CompleteHead = NULL;
-    PNET_BUFFER_LIST CompleteTail = NULL;
+    PNET_BUFFER_LIST CompleteHead;
 
     DEBUGP(DL_TRACE, ("===>SendNBLComplete, NetBufferList: %p.\n", NetBufferLists));
 
     //
-    // Reclaim any cloned NBLs created during outbound redirect and restore original NBLs
+    // Reclaim owned cloned/injected NBLs and restore parent NBLs for upper completion
     //
-    CurrNbl = NetBufferLists;
-    while (CurrNbl != NULL)
-    {
-        PNET_BUFFER_LIST NblToComplete;
-
-        NextNbl = NET_BUFFER_LIST_NEXT_NBL(CurrNbl);
-        NET_BUFFER_LIST_NEXT_NBL(CurrNbl) = NULL;
-
-        if (CurrNbl->SourceHandle == pFilter->FilterHandle)
-        {
-            NblToComplete = CurrNbl->ParentNetBufferList;
-            NET_BUFFER_LIST_STATUS(NblToComplete) = NET_BUFFER_LIST_STATUS(CurrNbl);
-            NET_BUFFER_LIST_NEXT_NBL(NblToComplete) = NULL;
-            RedirectFreeClonedNbl(CurrNbl);
-            InterlockedDecrement(&pFilter->PendingClonedSends);
-        }
-        else
-        {
-            NblToComplete = CurrNbl;
-        }
-
-        if (CompleteHead == NULL)
-        {
-            CompleteHead = NblToComplete;
-        }
-        else
-        {
-            NET_BUFFER_LIST_NEXT_NBL(CompleteTail) = NblToComplete;
-        }
-        CompleteTail = NblToComplete;
-
-        NumOfSendCompletes++;
-        CurrNbl = NextNbl;
-    }
+    CompleteHead = NblInjectorSplitSendComplete(&pFilter->Injector, NetBufferLists, &NumOfSendCompletes);
 
     if (pFilter->TrackSends && NumOfSendCompletes > 0)
     {
@@ -1082,9 +1048,12 @@ NOTE: Redirects matching outbound IPv4/IPv6 packets and passes through others.
     PNET_BUFFER_LIST NextNbl;
     PNET_BUFFER_LIST SendHead = NULL;
     PNET_BUFFER_LIST SendTail = NULL;
+    PNET_BUFFER_LIST CloneHead = NULL;
+    PNET_BUFFER_LIST CloneTail = NULL;
     PNET_BUFFER_LIST FailHead = NULL;
     PNET_BUFFER_LIST FailTail = NULL;
     ULONG SendCount = 0;
+    ULONG CloneCount = 0;
     BOOLEAN DispatchLevel;
     BOOLEAN bFalse = FALSE;
 
@@ -1136,13 +1105,8 @@ NOTE: Redirects matching outbound IPv4/IPv6 packets and passes through others.
                 Action = RedirectProcessSendNbl(pFilter, CurrNbl, DispatchLevel, &OutNbl);
             }
 
-            if (Action == RedirectSendPassthrough || Action == RedirectSendCloned)
+            if (Action == RedirectSendPassthrough)
             {
-                if (Action == RedirectSendCloned)
-                {
-                    InterlockedIncrement(&pFilter->PendingClonedSends);
-                }
-
                 NET_BUFFER_LIST_NEXT_NBL(OutNbl) = NULL;
                 if (SendHead == NULL)
                 {
@@ -1154,6 +1118,20 @@ NOTE: Redirects matching outbound IPv4/IPv6 packets and passes through others.
                 }
                 SendTail = OutNbl;
                 SendCount++;
+            }
+            else if (Action == RedirectSendCloned)
+            {
+                NET_BUFFER_LIST_NEXT_NBL(OutNbl) = NULL;
+                if (CloneHead == NULL)
+                {
+                    CloneHead = OutNbl;
+                }
+                else
+                {
+                    NET_BUFFER_LIST_NEXT_NBL(CloneTail) = OutNbl;
+                }
+                CloneTail = OutNbl;
+                CloneCount++;
             }
             else
             {
@@ -1184,6 +1162,38 @@ NOTE: Redirects matching outbound IPv4/IPv6 packets and passes through others.
             }
 
             NdisFSendNetBufferLists(pFilter->FilterHandle, SendHead, PortNumber, SendFlags);
+        }
+
+        if (CloneHead != NULL)
+        {
+            if (!NblInjectSendChain(&pFilter->Injector, CloneHead, CloneCount, PortNumber, SendFlags))
+            {
+                while (CloneHead != NULL)
+                {
+                    PNET_BUFFER_LIST NextClone = NET_BUFFER_LIST_NEXT_NBL(CloneHead);
+                    PNET_BUFFER_LIST ParentNbl = CloneHead->ParentNetBufferList;
+
+                    NET_BUFFER_LIST_NEXT_NBL(CloneHead) = NULL;
+                    NblFreeDeep(CloneHead);
+
+                    if (ParentNbl != NULL)
+                    {
+                        NET_BUFFER_LIST_STATUS(ParentNbl) = NDIS_STATUS_PAUSED;
+                        NET_BUFFER_LIST_NEXT_NBL(ParentNbl) = NULL;
+                        if (FailHead == NULL)
+                        {
+                            FailHead = ParentNbl;
+                        }
+                        else
+                        {
+                            NET_BUFFER_LIST_NEXT_NBL(FailTail) = ParentNbl;
+                        }
+                        FailTail = ParentNbl;
+                    }
+
+                    CloneHead = NextClone;
+                }
+            }
         }
 
         if (FailHead != NULL)
@@ -1228,43 +1238,14 @@ Return Value:
 --*/
 {
     PMS_FILTER pFilter = (PMS_FILTER)FilterModuleContext;
-    PNET_BUFFER_LIST CurrNbl;
-    PNET_BUFFER_LIST NextNbl;
-    PNET_BUFFER_LIST LowerHead = NULL;
-    PNET_BUFFER_LIST LowerTail = NULL;
-    UINT NumOfNetBufferLists = 0;
+    PNET_BUFFER_LIST LowerHead;
+    ULONG NumOfNetBufferLists = 0;
     BOOLEAN DispatchLevel;
     ULONG Ref;
 
     DEBUGP(DL_TRACE, ("===>ReturnNetBufferLists, NetBufferLists is %p.\n", NetBufferLists));
 
-    CurrNbl = NetBufferLists;
-    while (CurrNbl != NULL)
-    {
-        NextNbl = NET_BUFFER_LIST_NEXT_NBL(CurrNbl);
-        NET_BUFFER_LIST_NEXT_NBL(CurrNbl) = NULL;
-
-        if (CurrNbl->SourceHandle == pFilter->FilterHandle)
-        {
-            RedirectFreeClonedNbl(CurrNbl);
-            InterlockedDecrement(&pFilter->PendingClonedReceives);
-        }
-        else
-        {
-            if (LowerHead == NULL)
-            {
-                LowerHead = CurrNbl;
-            }
-            else
-            {
-                NET_BUFFER_LIST_NEXT_NBL(LowerTail) = CurrNbl;
-            }
-            LowerTail = CurrNbl;
-            NumOfNetBufferLists++;
-        }
-
-        CurrNbl = NextNbl;
-    }
+    LowerHead = NblInjectorSplitReturn(&pFilter->Injector, NetBufferLists, &NumOfNetBufferLists);
 
     if (LowerHead != NULL)
     {
@@ -1455,12 +1436,10 @@ Return Value:
 
         if (CloneHead != NULL)
         {
-            ULONG CloneReceiveFlags = ReceiveFlags & ~NDIS_RECEIVE_FLAGS_RESOURCES;
-
-            InterlockedExchangeAdd(&pFilter->PendingClonedReceives, (LONG)CloneCount);
-
-            NdisFIndicateReceiveNetBufferLists(pFilter->FilterHandle, CloneHead, PortNumber, CloneCount,
-                                               CloneReceiveFlags);
+            if (!NblInjectReceiveSyncChain(&pFilter->Injector, CloneHead, CloneCount, PortNumber, ReceiveFlags))
+            {
+                NblFreeDeepChain(CloneHead);
+            }
         }
 
     } while (bFalse);

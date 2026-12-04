@@ -192,11 +192,6 @@ static LIST_ENTRY gSessionLru;
 static ULONG gSessionCount = 0;
 
 //
-// Forward declaration for async local loopback receive injection DPC
-//
-KDEFERRED_ROUTINE RedirectInjectDpcRoutine;
-
-//
 // Helper functions: IP address utilities
 //
 static __inline ULONG RedirectIpByteLen(IN UCHAR AddressFamily) { return (AddressFamily == REDIRECT_AF_IPV6) ? 16 : 4; }
@@ -948,50 +943,6 @@ static BOOLEAN RedirectPeekNbHeaders(IN PNET_BUFFER Nb, OUT PPARSED_PACKET_INFO 
     return RedirectParsePacketHeaders(HeaderPtr, PeekLen, Info);
 }
 
-static BOOLEAN RedirectCopyNbToBuffer(IN PNET_BUFFER Nb, OUT PUCHAR DstBuf, IN ULONG TotalLen)
-{
-    PMDL CurrMdl;
-    ULONG MdlOffset;
-    ULONG Remaining = TotalLen;
-    PUCHAR DstPtr = DstBuf;
-
-    CurrMdl = NET_BUFFER_CURRENT_MDL(Nb);
-    MdlOffset = NET_BUFFER_CURRENT_MDL_OFFSET(Nb);
-
-    while (Remaining > 0 && CurrMdl != NULL)
-    {
-        ULONG MdlByteCount = MmGetMdlByteCount(CurrMdl);
-        PUCHAR SrcPtr;
-
-        if (MdlOffset >= MdlByteCount)
-        {
-            MdlOffset -= MdlByteCount;
-            CurrMdl = NDIS_MDL_LINKAGE(CurrMdl);
-            continue;
-        }
-
-        SrcPtr = (PUCHAR)MmGetSystemAddressForMdlSafe(CurrMdl, LowPagePriority);
-        if (SrcPtr == NULL)
-        {
-            return FALSE;
-        }
-
-        {
-            ULONG Avail = MdlByteCount - MdlOffset;
-            ULONG ToCopy = (Remaining < Avail) ? Remaining : Avail;
-
-            NdisMoveMemory(DstPtr, SrcPtr + MdlOffset, ToCopy);
-            DstPtr += ToCopy;
-            Remaining -= ToCopy;
-            MdlOffset = 0;
-        }
-
-        CurrMdl = NDIS_MDL_LINKAGE(CurrMdl);
-    }
-
-    return (Remaining == 0) ? TRUE : FALSE;
-}
-
 static ULONG RedirectGetLsoMss(IN PNET_BUFFER_LIST Nbl)
 {
     NDIS_TCP_LARGE_SEND_OFFLOAD_NET_BUFFER_LIST_INFO LsoInfo;
@@ -1164,45 +1115,8 @@ static VOID RedirectApplyInboundRestore(IN OUT PUCHAR PacketBuf, IN ULONG Packet
 }
 
 //
-// Helper functions: Local loopback receive NBL creation, LSO segmentation, async injection
+// Helper functions: Local loopback LSO segmentation and header rewrite
 //
-static PNET_BUFFER_LIST RedirectWrapBufferAsReceiveNbl(IN PMS_FILTER pFilter, IN PUCHAR Buf, IN ULONG DataLen)
-{
-    PMDL Mdl;
-    PNET_BUFFER Nb;
-    PNET_BUFFER_LIST Nbl;
-
-    Mdl = NdisAllocateMdl(pFilter->FilterHandle, Buf, DataLen);
-    if (Mdl == NULL)
-    {
-        return NULL;
-    }
-
-    Nb = NdisAllocateNetBuffer(pFilter->RedirectNbPool, Mdl, 0, DataLen);
-    if (Nb == NULL)
-    {
-        NdisFreeMdl(Mdl);
-        return NULL;
-    }
-
-    Nbl = NdisAllocateNetBufferList(pFilter->RedirectNblPool, 0, 0);
-    if (Nbl == NULL)
-    {
-        NdisFreeNetBuffer(Nb);
-        NdisFreeMdl(Mdl);
-        return NULL;
-    }
-
-    NET_BUFFER_NEXT_NB(Nb) = NULL;
-    NET_BUFFER_LIST_FIRST_NB(Nbl) = Nb;
-    NET_BUFFER_LIST_NEXT_NBL(Nbl) = NULL;
-    NET_BUFFER_LIST_STATUS(Nbl) = NDIS_STATUS_SUCCESS;
-    Nbl->SourceHandle = pFilter->FilterHandle;
-    Nbl->ParentNetBufferList = NULL;
-
-    return Nbl;
-}
-
 static VOID RedirectFixupIpLengthForLocalInject(IN OUT PUCHAR PacketBuf, IN ULONG PacketLen,
                                                 IN const PARSED_PACKET_INFO *PktInfo)
 {
@@ -1325,7 +1239,7 @@ static BOOLEAN RedirectBuildLocalInjectNbls(IN PMS_FILTER pFilter, IN PUCHAR Pac
 
                     RedirectUpdatePacketChecksums(SegBuf, SegLen, &SegInfo, FALSE, FALSE);
 
-                    SegNbl = RedirectWrapBufferAsReceiveNbl(pFilter, SegBuf, SegLen);
+                    SegNbl = NblWrapOwnedBuffer(&pFilter->Injector, SegBuf, SegLen);
                     if (SegNbl == NULL)
                     {
                         NdisFreeMemory(SegBuf, 0, 0);
@@ -1369,7 +1283,7 @@ static BOOLEAN RedirectBuildLocalInjectNbls(IN PMS_FILTER pFilter, IN PUCHAR Pac
 
         RedirectUpdatePacketChecksums(PacketBuf, PacketLen, &FixedInfo, FALSE, FALSE);
 
-        SingleNbl = RedirectWrapBufferAsReceiveNbl(pFilter, PacketBuf, PacketLen);
+        SingleNbl = NblWrapOwnedBuffer(&pFilter->Injector, PacketBuf, PacketLen);
         if (SingleNbl == NULL)
         {
             return FALSE;
@@ -1383,94 +1297,8 @@ static BOOLEAN RedirectBuildLocalInjectNbls(IN PMS_FILTER pFilter, IN PUCHAR Pac
     }
 
 FailCleanup:
-    while (Head != NULL)
-    {
-        PNET_BUFFER_LIST Next = NET_BUFFER_LIST_NEXT_NBL(Head);
-        NET_BUFFER_LIST_NEXT_NBL(Head) = NULL;
-        RedirectFreeClonedNbl(Head);
-        Head = Next;
-    }
+    NblFreeDeepChain(Head);
     return FALSE;
-}
-
-static VOID RedirectEnqueueInjectNbls(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST Head, IN PNET_BUFFER_LIST Tail,
-                                      IN ULONG Count, IN BOOLEAN DispatchLevel)
-{
-    if (Head == NULL || Count == 0)
-    {
-        return;
-    }
-
-    InterlockedExchangeAdd(&pFilter->PendingClonedReceives, (LONG)Count);
-
-    FILTER_ACQUIRE_LOCK(&pFilter->InjectLock, DispatchLevel);
-
-    if (pFilter->InjectHead == NULL)
-    {
-        pFilter->InjectHead = Head;
-    }
-    else
-    {
-        NET_BUFFER_LIST_NEXT_NBL(pFilter->InjectTail) = Head;
-    }
-    pFilter->InjectTail = Tail;
-    pFilter->InjectCount += Count;
-
-    FILTER_RELEASE_LOCK(&pFilter->InjectLock, DispatchLevel);
-
-    KeInsertQueueDpc(&pFilter->InjectDpc, NULL, NULL);
-}
-
-VOID RedirectInjectDpcRoutine(IN PKDPC Dpc, IN PVOID DeferredContext, IN PVOID SystemArgument1,
-                              IN PVOID SystemArgument2)
-{
-    PMS_FILTER pFilter = (PMS_FILTER)DeferredContext;
-    BOOLEAN bTrue = TRUE;
-    PNET_BUFFER_LIST BatchHead;
-    ULONG BatchCount;
-    BOOLEAN IsRunning;
-
-    UNREFERENCED_PARAMETER(Dpc);
-    UNREFERENCED_PARAMETER(SystemArgument1);
-    UNREFERENCED_PARAMETER(SystemArgument2);
-
-    for (;;)
-    {
-        FILTER_ACQUIRE_LOCK(&pFilter->InjectLock, bTrue);
-        BatchHead = pFilter->InjectHead;
-        BatchCount = pFilter->InjectCount;
-        pFilter->InjectHead = NULL;
-        pFilter->InjectTail = NULL;
-        pFilter->InjectCount = 0;
-        FILTER_RELEASE_LOCK(&pFilter->InjectLock, bTrue);
-
-        if (BatchHead == NULL)
-        {
-            break;
-        }
-
-        FILTER_ACQUIRE_LOCK(&pFilter->Lock, bTrue);
-        IsRunning = (pFilter->State == FilterRunning) ? TRUE : FALSE;
-        FILTER_RELEASE_LOCK(&pFilter->Lock, bTrue);
-
-        if (IsRunning)
-        {
-            NdisFIndicateReceiveNetBufferLists(pFilter->FilterHandle, BatchHead, NDIS_DEFAULT_PORT_NUMBER, BatchCount,
-                                               NDIS_RECEIVE_FLAGS_DISPATCH_LEVEL);
-        }
-        else
-        {
-            PNET_BUFFER_LIST Curr = BatchHead;
-            while (Curr != NULL)
-            {
-                PNET_BUFFER_LIST Next = NET_BUFFER_LIST_NEXT_NBL(Curr);
-                NET_BUFFER_LIST_NEXT_NBL(Curr) = NULL;
-                RedirectFreeClonedNbl(Curr);
-                InterlockedDecrement(&pFilter->PendingClonedReceives);
-                Curr = Next;
-            }
-        }
-    }
 }
 
 static VOID RedirectRewriteLocalPacketHeaders(IN OUT PUCHAR PacketBuf, IN const PARSED_PACKET_INFO *PktInfo,
@@ -1545,102 +1373,6 @@ VOID RedirectGlobalCleanup(VOID)
     RedirectPurgeSessionsByRuleId(0, TRUE);
     FILTER_FREE_LOCK(&gSessionLock);
     gRedirectInitialized = FALSE;
-}
-
-NDIS_STATUS
-RedirectAttachFilter(IN PMS_FILTER pFilter)
-{
-    NET_BUFFER_LIST_POOL_PARAMETERS NblPoolParams;
-    NET_BUFFER_POOL_PARAMETERS NbPoolParams;
-
-    NdisZeroMemory(&NblPoolParams, sizeof(NblPoolParams));
-    NblPoolParams.Header.Type = NDIS_OBJECT_TYPE_DEFAULT;
-    NblPoolParams.Header.Revision = NET_BUFFER_LIST_POOL_PARAMETERS_REVISION_1;
-    NblPoolParams.Header.Size = sizeof(NET_BUFFER_LIST_POOL_PARAMETERS);
-    NblPoolParams.ProtocolId = NDIS_PROTOCOL_ID_DEFAULT;
-    NblPoolParams.fAllocateNetBuffer = FALSE;
-    NblPoolParams.ContextSize = 0;
-    NblPoolParams.PoolTag = FILTER_ALLOC_TAG;
-    NblPoolParams.DataSize = 0;
-
-    pFilter->RedirectNblPool = NdisAllocateNetBufferListPool(pFilter->FilterHandle, &NblPoolParams);
-    if (pFilter->RedirectNblPool == NULL)
-    {
-        return NDIS_STATUS_RESOURCES;
-    }
-
-    NdisZeroMemory(&NbPoolParams, sizeof(NbPoolParams));
-    NbPoolParams.Header.Type = NDIS_OBJECT_TYPE_DEFAULT;
-    NbPoolParams.Header.Revision = NET_BUFFER_POOL_PARAMETERS_REVISION_1;
-    NbPoolParams.Header.Size = sizeof(NET_BUFFER_POOL_PARAMETERS);
-    NbPoolParams.PoolTag = FILTER_ALLOC_TAG;
-    NbPoolParams.DataSize = 0;
-
-    pFilter->RedirectNbPool = NdisAllocateNetBufferPool(pFilter->FilterHandle, &NbPoolParams);
-    if (pFilter->RedirectNbPool == NULL)
-    {
-        NdisFreeNetBufferListPool(pFilter->RedirectNblPool);
-        pFilter->RedirectNblPool = NULL;
-        return NDIS_STATUS_RESOURCES;
-    }
-
-    FILTER_INIT_LOCK(&pFilter->InjectLock);
-    KeInitializeDpc(&pFilter->InjectDpc, RedirectInjectDpcRoutine, pFilter);
-    pFilter->InjectHead = NULL;
-    pFilter->InjectTail = NULL;
-    pFilter->InjectCount = 0;
-    pFilter->PendingClonedSends = 0;
-    pFilter->PendingClonedReceives = 0;
-
-    return NDIS_STATUS_SUCCESS;
-}
-
-VOID RedirectPauseFilter(IN PMS_FILTER pFilter)
-{
-    BOOLEAN bFalse = FALSE;
-    PNET_BUFFER_LIST Curr;
-
-    // Ensure all queued/running inject DPCs have finished
-    KeFlushQueuedDpcs();
-
-    // Drain any leftover NBLs still in the inject queue
-    FILTER_ACQUIRE_LOCK(&pFilter->InjectLock, bFalse);
-    Curr = pFilter->InjectHead;
-    pFilter->InjectHead = NULL;
-    pFilter->InjectTail = NULL;
-    pFilter->InjectCount = 0;
-    FILTER_RELEASE_LOCK(&pFilter->InjectLock, bFalse);
-
-    while (Curr != NULL)
-    {
-        PNET_BUFFER_LIST Next = NET_BUFFER_LIST_NEXT_NBL(Curr);
-        NET_BUFFER_LIST_NEXT_NBL(Curr) = NULL;
-        RedirectFreeClonedNbl(Curr);
-        InterlockedDecrement(&pFilter->PendingClonedReceives);
-        Curr = Next;
-    }
-
-    while ((InterlockedCompareExchange(&pFilter->PendingClonedSends, 0, 0) != 0) ||
-           (InterlockedCompareExchange(&pFilter->PendingClonedReceives, 0, 0) != 0))
-    {
-        NdisMSleep(10000);
-    }
-}
-
-VOID RedirectDetachFilter(IN PMS_FILTER pFilter)
-{
-    if (pFilter->RedirectNbPool != NULL)
-    {
-        FILTER_FREE_LOCK(&pFilter->InjectLock);
-        NdisFreeNetBufferPool(pFilter->RedirectNbPool);
-        pFilter->RedirectNbPool = NULL;
-    }
-
-    if (pFilter->RedirectNblPool != NULL)
-    {
-        NdisFreeNetBufferListPool(pFilter->RedirectNblPool);
-        pFilter->RedirectNblPool = NULL;
-    }
 }
 
 //
@@ -1805,36 +1537,6 @@ RedirectListRules(OUT PREDIRECT_RULE Buffer, IN ULONG BufferLength, OUT PULONG B
 //
 // Public data-plane APIs
 //
-VOID RedirectFreeClonedNbl(IN PNET_BUFFER_LIST ClonedNbl)
-{
-    PNET_BUFFER CurrNb;
-    PNET_BUFFER NextNb;
-
-    CurrNb = NET_BUFFER_LIST_FIRST_NB(ClonedNbl);
-    while (CurrNb != NULL)
-    {
-        PMDL Mdl;
-        PVOID Buf;
-
-        NextNb = NET_BUFFER_NEXT_NB(CurrNb);
-        Mdl = NET_BUFFER_FIRST_MDL(CurrNb);
-        if (Mdl != NULL)
-        {
-            Buf = MmGetMdlVirtualAddress(Mdl);
-            NdisFreeMdl(Mdl);
-            if (Buf != NULL)
-            {
-                NdisFreeMemory(Buf, 0, 0);
-            }
-        }
-        NdisFreeNetBuffer(CurrNb);
-        CurrNb = NextNb;
-    }
-
-    NET_BUFFER_LIST_FIRST_NB(ClonedNbl) = NULL;
-    NdisFreeNetBufferList(ClonedNbl);
-}
-
 static REDIRECT_SEND_ACTION RedirectProcessLocalLoopbackSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl,
                                                                 IN BOOLEAN DispatchLevel)
 {
@@ -1871,7 +1573,7 @@ static REDIRECT_SEND_ACTION RedirectProcessLocalLoopbackSendNbl(IN PMS_FILTER pF
             goto FailCleanup;
         }
 
-        if (!RedirectCopyNbToBuffer(OrigNb, Buf, DataLen))
+        if (!NblCopyNbToBuffer(OrigNb, Buf, DataLen))
         {
             NdisFreeMemory(Buf, 0, 0);
             goto FailCleanup;
@@ -1930,19 +1632,16 @@ static REDIRECT_SEND_ACTION RedirectProcessLocalLoopbackSendNbl(IN PMS_FILTER pF
 
     if (InjectHead != NULL)
     {
-        RedirectEnqueueInjectNbls(pFilter, InjectHead, InjectTail, InjectCount, DispatchLevel);
+        if (!NblInjectReceiveAsyncChain(&pFilter->Injector, InjectHead, InjectTail, InjectCount, DispatchLevel))
+        {
+            goto FailCleanup;
+        }
     }
 
     return RedirectSendLocalInjected;
 
 FailCleanup:
-    while (InjectHead != NULL)
-    {
-        PNET_BUFFER_LIST Next = NET_BUFFER_LIST_NEXT_NBL(InjectHead);
-        NET_BUFFER_LIST_NEXT_NBL(InjectHead) = NULL;
-        RedirectFreeClonedNbl(InjectHead);
-        InjectHead = Next;
-    }
+    NblFreeDeepChain(InjectHead);
     return RedirectSendFailed;
 }
 
@@ -1951,6 +1650,7 @@ RedirectProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BO
                        OUT PNET_BUFFER_LIST *OutNbl)
 {
     PNET_BUFFER OrigNb;
+    PNET_BUFFER CloneNb;
     PARSED_PACKET_INFO PktInfo;
     REDIRECT_RULE Rule;
     REDIRECT_IP_ADDR TmpOrigIp;
@@ -1959,15 +1659,13 @@ RedirectProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BO
     BOOLEAN AnyExternalMatch = FALSE;
     BOOLEAN AnyLocalMatch = FALSE;
     PNET_BUFFER_LIST CloneNbl = NULL;
-    PNET_BUFFER FirstCloneNb = NULL;
-    PNET_BUFFER LastCloneNb = NULL;
     BOOLEAN IsLso;
     BOOLEAN HadTxCsumOffload;
     NDIS_TCP_IP_CHECKSUM_NET_BUFFER_LIST_INFO TxCsum;
 
     *OutNbl = OrigNbl;
 
-    if ((gRuleCount == 0 && gSessionCount == 0) || pFilter->RedirectNblPool == NULL || pFilter->RedirectNbPool == NULL)
+    if ((gRuleCount == 0 && gSessionCount == 0) || !NblInjectorIsReady(&pFilter->Injector))
     {
         return RedirectSendPassthrough;
     }
@@ -2008,14 +1706,12 @@ RedirectProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BO
         return RedirectSendPassthrough;
     }
 
-    // External DNAT path: clone NBL and rewrite matching NBs safely
-    CloneNbl = NdisAllocateNetBufferList(pFilter->RedirectNblPool, 0, 0);
+    // External DNAT path: deep-clone NBL and rewrite matching NBs in-place on cloned buffers
+    CloneNbl = NblCloneDeep(&pFilter->Injector, OrigNbl, NblCloneOobSend, TRUE);
     if (CloneNbl == NULL)
     {
         return RedirectSendFailed;
     }
-
-    NdisCopySendNetBufferListInfo(CloneNbl, OrigNbl);
 
     IsLso = (RedirectGetLsoMss(OrigNbl) != 0) ? TRUE : FALSE;
     TxCsum.Value = NET_BUFFER_LIST_INFO(OrigNbl, TcpIpChecksumNetBufferListInfo);
@@ -2026,30 +1722,10 @@ RedirectProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BO
         NET_BUFFER_LIST_INFO(CloneNbl, TcpIpChecksumNetBufferListInfo) = NULL;
     }
 
-    for (OrigNb = NET_BUFFER_LIST_FIRST_NB(OrigNbl); OrigNb != NULL; OrigNb = NET_BUFFER_NEXT_NB(OrigNb))
+    for (CloneNb = NET_BUFFER_LIST_FIRST_NB(CloneNbl); CloneNb != NULL; CloneNb = NET_BUFFER_NEXT_NB(CloneNb))
     {
-        ULONG DataLen = NET_BUFFER_DATA_LENGTH(OrigNb);
-        PUCHAR Buf = NULL;
-        PMDL Mdl = NULL;
-        PNET_BUFFER CloneNb = NULL;
-
-        if (DataLen == 0)
-        {
-            goto FailCleanup;
-        }
-
-        Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, DataLen, FILTER_ALLOC_TAG,
-                                                        NormalPoolPriority);
-        if (Buf == NULL)
-        {
-            goto FailCleanup;
-        }
-
-        if (!RedirectCopyNbToBuffer(OrigNb, Buf, DataLen))
-        {
-            NdisFreeMemory(Buf, 0, 0);
-            goto FailCleanup;
-        }
+        ULONG DataLen = NET_BUFFER_DATA_LENGTH(CloneNb);
+        PUCHAR Buf = (PUCHAR)MmGetMdlVirtualAddress(NET_BUFFER_FIRST_MDL(CloneNb));
 
         if (RedirectParsePacketHeaders(Buf, DataLen, &PktInfo))
         {
@@ -2062,45 +1738,10 @@ RedirectProcessSendNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN BO
                 RedirectUpdatePacketChecksums(Buf, DataLen, &PktInfo, FALSE, FALSE);
             }
         }
-
-        Mdl = NdisAllocateMdl(pFilter->FilterHandle, Buf, DataLen);
-        if (Mdl == NULL)
-        {
-            NdisFreeMemory(Buf, 0, 0);
-            goto FailCleanup;
-        }
-
-        CloneNb = NdisAllocateNetBuffer(pFilter->RedirectNbPool, Mdl, 0, DataLen);
-        if (CloneNb == NULL)
-        {
-            NdisFreeMdl(Mdl);
-            NdisFreeMemory(Buf, 0, 0);
-            goto FailCleanup;
-        }
-
-        NET_BUFFER_NEXT_NB(CloneNb) = NULL;
-        if (FirstCloneNb == NULL)
-        {
-            FirstCloneNb = CloneNb;
-        }
-        else
-        {
-            NET_BUFFER_NEXT_NB(LastCloneNb) = CloneNb;
-        }
-        LastCloneNb = CloneNb;
     }
-
-    NET_BUFFER_LIST_FIRST_NB(CloneNbl) = FirstCloneNb;
-    CloneNbl->SourceHandle = pFilter->FilterHandle;
-    CloneNbl->ParentNetBufferList = OrigNbl;
 
     *OutNbl = CloneNbl;
     return RedirectSendCloned;
-
-FailCleanup:
-    NET_BUFFER_LIST_FIRST_NB(CloneNbl) = FirstCloneNb;
-    RedirectFreeClonedNbl(CloneNbl);
-    return RedirectSendFailed;
 }
 
 NDIS_STATUS
@@ -2114,14 +1755,14 @@ RedirectProcessReceiveNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN
     UCHAR OrigSrcMac[ETH_ADDR_LEN];
     BOOLEAN RestoreSrcMac = FALSE;
     ULONG DataLen;
-    PUCHAR Buf = NULL;
+    PUCHAR Buf;
     PNET_BUFFER_LIST NewNbl = NULL;
     NDIS_TCP_IP_CHECKSUM_NET_BUFFER_LIST_INFO RxCsum;
     BOOLEAN RxCsumFailed;
 
     *ClonedNbl = NULL;
 
-    if (gSessionCount == 0 || pFilter->RedirectNblPool == NULL || pFilter->RedirectNbPool == NULL)
+    if (gSessionCount == 0 || !NblInjectorIsReady(&pFilter->Injector))
     {
         return NDIS_STATUS_SUCCESS;
     }
@@ -2148,39 +1789,25 @@ RedirectProcessReceiveNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN
         return NDIS_STATUS_SUCCESS;
     }
 
-    Buf =
-        (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, DataLen, FILTER_ALLOC_TAG, NormalPoolPriority);
-    if (Buf == NULL)
-    {
-        return NDIS_STATUS_RESOURCES;
-    }
-
-    if (!RedirectCopyNbToBuffer(OrigNb, Buf, DataLen))
-    {
-        NdisFreeMemory(Buf, 0, 0);
-        return NDIS_STATUS_RESOURCES;
-    }
-
     RxCsum.Value = NET_BUFFER_LIST_INFO(OrigNbl, TcpIpChecksumNetBufferListInfo);
     RxCsumFailed =
         (RxCsum.Receive.IpChecksumFailed || RxCsum.Receive.TcpChecksumFailed || RxCsum.Receive.UdpChecksumFailed)
             ? TRUE
             : FALSE;
 
+    NewNbl = NblCloneDeep(&pFilter->Injector, OrigNbl, NblCloneOobReceive, FALSE);
+    if (NewNbl == NULL)
+    {
+        return NDIS_STATUS_RESOURCES;
+    }
+
+    Buf = (PUCHAR)MmGetMdlVirtualAddress(NET_BUFFER_FIRST_MDL(NET_BUFFER_LIST_FIRST_NB(NewNbl)));
     if (RedirectParsePacketHeaders(Buf, DataLen, &PktInfo))
     {
         RedirectApplyInboundRestore(Buf, DataLen, &PktInfo, &OrigSrcIp, OrigSrcPort, OrigSrcMac, RestoreSrcMac,
                                     RxCsumFailed);
     }
 
-    NewNbl = RedirectWrapBufferAsReceiveNbl(pFilter, Buf, DataLen);
-    if (NewNbl == NULL)
-    {
-        NdisFreeMemory(Buf, 0, 0);
-        return NDIS_STATUS_RESOURCES;
-    }
-
-    NdisCopyReceiveNetBufferListInfo(NewNbl, OrigNbl);
     if (!RxCsumFailed)
     {
         NET_BUFFER_LIST_INFO(NewNbl, TcpIpChecksumNetBufferListInfo) = NULL;
@@ -2188,37 +1815,4 @@ RedirectProcessReceiveNbl(IN PMS_FILTER pFilter, IN PNET_BUFFER_LIST OrigNbl, IN
 
     *ClonedNbl = NewNbl;
     return NDIS_STATUS_SUCCESS;
-}
-
-BOOLEAN
-RedirectInjectLocalPacket(IN PMS_FILTER pFilter, IN const UCHAR *PacketData, IN ULONG PacketLen,
-                          IN BOOLEAN DispatchLevel)
-{
-    PUCHAR Buf;
-    PNET_BUFFER_LIST Nbl;
-
-    if (pFilter == NULL || PacketData == NULL || PacketLen == 0)
-    {
-        return FALSE;
-    }
-
-    Buf = (PUCHAR)NdisAllocateMemoryWithTagPriority(pFilter->FilterHandle, PacketLen, FILTER_ALLOC_TAG,
-                                                    NormalPoolPriority);
-    if (Buf == NULL)
-    {
-        return FALSE;
-    }
-
-    NdisMoveMemory(Buf, PacketData, PacketLen);
-
-    Nbl = RedirectWrapBufferAsReceiveNbl(pFilter, Buf, PacketLen);
-    if (Nbl == NULL)
-    {
-        NdisFreeMemory(Buf, 0, 0);
-        return FALSE;
-    }
-
-    NET_BUFFER_LIST_INFO(Nbl, TcpIpChecksumNetBufferListInfo) = NULL;
-    RedirectEnqueueInjectNbls(pFilter, Nbl, Nbl, 1, DispatchLevel);
-    return TRUE;
 }

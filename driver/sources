@@ -23,6 +23,7 @@ TARGETLIBS=$(DDK_LIB_PATH)\ndis.lib
 SOURCES=\
     filter.c\
     device.c\
+    nbl_inject.c\
     redirect.c\
     dns_spoof.c\
     flt_dbg.c\
